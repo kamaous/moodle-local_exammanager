@@ -149,12 +149,57 @@ class util {
 
         foreach ($formats as $format) {
             $dt = \DateTime::createFromFormat($format, $value, $tz);
-            if ($dt instanceof \DateTime) {
-                return $dt->getTimestamp();
+            if (!$dt instanceof \DateTime) {
+                continue;
             }
+
+            // PHP silently rolls impossible dates over ("month 17 of 2026" becomes May 2027) and only
+            // reports a warning: such a date must be refused, never programmed.
+            $problems = \DateTime::getLastErrors();
+            if (is_array($problems) && ($problems['warning_count'] > 0 || $problems['error_count'] > 0)) {
+                continue;
+            }
+
+            // Two-digit years ("16/12/26") are read as year 26.
+            $year = (int)$dt->format('Y');
+            if ($year < 2000 || $year > 2100) {
+                continue;
+            }
+
+            return $dt->getTimestamp();
         }
 
         throw new \moodle_exception(get_string('dateformatinvalidwithvalue', 'local_exammanager', $value));
+    }
+
+    /**
+     * Converts an Excel date serial number to "YYYY-MM-DD HH:MM", rounded to the minute.
+     *
+     * @param float $serial Number of days stored by Excel for the date.
+     * @param bool $is1904 True for workbooks using the 1904 date system (old Mac files).
+     * @return string
+     */
+    public static function excel_serial_to_datetime(float $serial, bool $is1904 = false): string {
+        if ($is1904) {
+            $serial += 1462;
+        }
+        // 25569 = 1970-01-01. The serial is a wall-clock time: it is formatted without any timezone shift.
+        return gmdate('Y-m-d H:i', (int)round(($serial - 25569) * 1440) * 60);
+    }
+
+    /**
+     * Returns the error message for a date that cannot be read, '' when the date is valid.
+     *
+     * @param string $value Value typed in the table or read from the planning file.
+     * @return string
+     */
+    public static function get_date_error(string $value): string {
+        try {
+            self::parse_datetime($value);
+            return '';
+        } catch (\Throwable $e) {
+            return get_string('dateformatinvalidwithvalue', 'local_exammanager', $value);
+        }
     }
 
     /**
@@ -167,7 +212,8 @@ class util {
 
         $tz = core_date::get_server_timezone_object();
 
-        if (is_numeric($value)) {
+        // Numbers between 20000 and 70000 are Excel dates (handled by parse_datetime), others are timestamps.
+        if (is_numeric($value) && !((float)$value > 20000 && (float)$value < 70000)) {
             $dt = new \DateTime('@' . (int)$value);
             $dt->setTimezone($tz);
             return $dt->format('Y-m-d\TH:i');
@@ -200,12 +246,14 @@ class util {
             return [false, get_string('datesmissing', 'local_exammanager')];
         }
 
-        try {
-            $timeopen = self::parse_datetime((string)$row['open_time']);
-            $timeclose = self::parse_datetime((string)$row['close_time']);
-        } catch (\Throwable $e) {
-            return [false, get_string('invaliddateformat', 'local_exammanager')];
+        foreach (['open_time', 'close_time'] as $field) {
+            $dateerror = self::get_date_error((string)$row[$field]);
+            if ($dateerror !== '') {
+                return [false, $dateerror];
+            }
         }
+        $timeopen = self::parse_datetime((string)$row['open_time']);
+        $timeclose = self::parse_datetime((string)$row['close_time']);
 
         if ($timeclose <= $timeopen) {
             return [false, get_string('validation_closeafteropen', 'local_exammanager')];

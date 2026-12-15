@@ -200,7 +200,7 @@ $string['accesskeylabel'] = 'Clé accès';
 $string['zipextensionmissing'] = 'Extension ZipArchive manquante.';
 $string['xlsxcreateerror'] = 'Impossible de créer le fichier XLSX.';
 $string['xlsxnotgenerated'] = 'Fichier Excel non généré.';
-$string['dateformatinvalidwithvalue'] = 'Format date invalide : {$a}';
+$string['dateformatinvalidwithvalue'] = 'Date impossible ou mal écrite : {$a}. Écrivez jour/mois/année heure:minute, par exemple 16/12/2026 08:30.';
 $string['cannotreadcsv'] = 'Impossible de lire le fichier CSV';
 $string['csvemptyorinvalidheaders'] = 'CSV vide ou en-têtes invalides';
 $string['csvduplicatecolumns'] = 'CSV invalide : colonnes dupliquées';
@@ -410,3 +410,8 @@ $string['duration_unchanged'] = 'Inchangée';
 $string['duration_nolimit'] = 'Sans limite';
 $string['duration_nolimit_hint'] = '0 = sans limite';
 $string['duration_help'] = 'Durée (facultative) : laissez vide pour conserver la durée actuelle du test ; saisissez 0 pour un test sans limite de temps.';
+
+// Date checks.
+$string['daterefused'] = 'Date refusée : {$a}';
+$string['dateformathint'] = 'Dates : jour/mois/année heure:minute, par exemple 16/12/2026 08:30';
+$string['previewwitherrors'] = '{$a->errors} ligne(s) sur {$a->total} à corriger : voir la colonne Message. Elles ne seront pas programmées en l\'état.';

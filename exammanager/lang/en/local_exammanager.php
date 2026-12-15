@@ -200,7 +200,7 @@ $string['accesskeylabel'] = 'Access key';
 $string['zipextensionmissing'] = 'Missing ZipArchive extension.';
 $string['xlsxcreateerror'] = 'Unable to create the XLSX file.';
 $string['xlsxnotgenerated'] = 'Excel file not generated.';
-$string['dateformatinvalidwithvalue'] = 'Invalid date format: {$a}';
+$string['dateformatinvalidwithvalue'] = 'Impossible or unreadable date: {$a}. Write day/month/year hour:minute, for example 16/12/2026 08:30.';
 $string['cannotreadcsv'] = 'Unable to read the CSV file';
 $string['csvemptyorinvalidheaders'] = 'Empty CSV or invalid headers';
 $string['csvduplicatecolumns'] = 'Invalid CSV: duplicate columns';
@@ -410,3 +410,8 @@ $string['duration_unchanged'] = 'Unchanged';
 $string['duration_nolimit'] = 'No limit';
 $string['duration_nolimit_hint'] = '0 = no limit';
 $string['duration_help'] = 'Duration (optional): leave empty to keep the current time limit of the quiz; enter 0 for no time limit.';
+
+// Date checks.
+$string['daterefused'] = 'Refused date: {$a}';
+$string['dateformathint'] = 'Dates: day/month/year hour:minute, for example 16/12/2026 08:30';
+$string['previewwitherrors'] = '{$a->errors} row(s) out of {$a->total} must be corrected: see the Message column. They will not be programmed as they are.';

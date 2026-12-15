@@ -963,11 +963,9 @@ class activity_planner {
             return '';
         }
 
-        try {
-            return util::to_datetime_local_value($value);
-        } catch (\Throwable $e) {
-            return $value;
-        }
+        // An unreadable date is kept as it is, so that the error message can show it.
+        $normalized = util::to_datetime_local_value($value);
+        return $normalized !== '' ? $normalized : $value;
     }
 
     private static function resolve_grade_item_id(\stdClass $course, string $value): int {
@@ -1115,7 +1113,7 @@ class activity_planner {
         try {
             $timestamp = util::parse_datetime($datetime);
         } catch (\Throwable $e) {
-            return [null, get_string('invaliddateformat', 'local_exammanager')];
+            return [null, util::get_date_error($datetime)];
         }
 
         $direction = $directionkey === 'until' ? '<' : '>=';

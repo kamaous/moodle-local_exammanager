@@ -260,6 +260,7 @@ echo '<input type="hidden" name="action" value="preview">';
 
 echo '<div class="local-exammanager-dropzone">';
 echo '<div><strong>' . get_string('dropzonelabel', 'local_exammanager') . '</strong></div>';
+echo '<div class="local-exammanager-muted small">' . get_string('dateformathint', 'local_exammanager') . '</div>';
 echo '<input type="file" name="planningfile" accept=".csv,.xlsx,.xls" required>';
 echo '</div>';
 
@@ -388,9 +389,15 @@ if ($action === 'preview' && confirm_sesskey()) {
             $SESSION->$sessionkey = $rows;
             $SESSION->$lockkey = 0; // New file uploaded: new operation, unlock.
 
+            $errorcount = count(array_filter($rows, function(array $row): bool {
+                return ($row['status'] ?? '') === 'ERROR';
+            }));
             echo $OUTPUT->notification(
-                get_string('previewcompletedmsg', 'local_exammanager'),
-                'notifysuccess'
+                $errorcount > 0
+                    ? get_string('previewwitherrors', 'local_exammanager',
+                        (object)['errors' => $errorcount, 'total' => count($rows)])
+                    : get_string('previewcompletedmsg', 'local_exammanager'),
+                $errorcount > 0 ? 'notifywarning' : 'notifysuccess'
             );
 
         } catch (Throwable $e) {
@@ -784,7 +791,9 @@ if (!empty($rows)) {
             $lockedaccess = \local_exammanager\util::normalize_access_action($r);
             $lockedseb = \local_exammanager\util::normalize_seb_action($r);
             $opendisplay = str_replace('T', ' ', \local_exammanager\util::to_datetime_local_value($r['open_time'] ?? ''));
+            $opendisplay = $opendisplay !== '' ? $opendisplay : (string)($r['open_time'] ?? '');
             $closedisplay = str_replace('T', ' ', \local_exammanager\util::to_datetime_local_value($r['close_time'] ?? ''));
+            $closedisplay = $closedisplay !== '' ? $closedisplay : (string)($r['close_time'] ?? '');
 
             echo '<tr class="exammanager-locked-row" data-row-index="' . $idx . '">';
             if (!$islocked) {
@@ -945,8 +954,18 @@ if (!empty($rows)) {
         echo html_writer::tag('td', $courseinput, ['class' => 'col-course']);
         echo html_writer::tag('td', $quiznameinput, ['class' => 'col-quizname']);
         echo html_writer::tag('td', $quizselector, ['class' => 'col-quizselect']);
-        echo html_writer::tag('td', $openinput, ['class' => 'col-open']);
-        echo html_writer::tag('td', $closeinput, ['class' => 'col-close']);
+        $datenotes = [];
+        foreach (['open_time', 'close_time'] as $datefield) {
+            // The browser leaves the field empty when the date is impossible: show what was read.
+            $readvalue = trim((string)($r[$datefield] ?? ''));
+            $datenotes[$datefield] = '';
+            if ($readvalue !== '' && \local_exammanager\util::to_datetime_local_value($readvalue) === '') {
+                $datenotes[$datefield] = html_writer::div(
+                    s(get_string('daterefused', 'local_exammanager', $readvalue)), 'text-danger small');
+            }
+        }
+        echo html_writer::tag('td', $openinput . $datenotes['open_time'], ['class' => 'col-open']);
+        echo html_writer::tag('td', $closeinput . $datenotes['close_time'], ['class' => 'col-close']);
         echo html_writer::tag('td', $timelimitinput, ['class' => 'col-duration']);
         echo html_writer::tag('td', $accessselect, ['class' => 'col-accessaction']);
         echo html_writer::tag('td', $sebselect, ['class' => 'col-sebaction']);

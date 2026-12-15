@@ -27,6 +27,9 @@ defined('MOODLE_INTERNAL') || die();
 
 class reader {
 
+    /** Columns holding a date and time (exam planning and activity restrictions). */
+    const DATE_COLUMNS = ['open_time', 'close_time', 'date_time', 'date', 'date_restriction'];
+
     public static function read_rows(string $filepath): array {
 
         global $CFG;
@@ -108,6 +111,13 @@ class reader {
                 $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filepath);
                 $sheet = $spreadsheet->getActiveSheet();
                 $data = $sheet->toArray(null, true, true, false);
+                // Same cells without display format. A real Excel date is shown according to the cell
+                // format (often month/day, depending on the computer): only its stored number is reliable.
+                $rawdata = $sheet->toArray(null, true, false, false);
+                $calendar = method_exists($spreadsheet, 'getExcelCalendar')
+                    ? $spreadsheet->getExcelCalendar()
+                    : \PhpOffice\PhpSpreadsheet\Shared\Date::getExcelCalendar();
+                $is1904 = (int)$calendar === 1904;
 
                 if (empty($data)) {
                     throw new \moodle_exception(get_string('excelfileempty', 'local_exammanager'));
@@ -133,6 +143,11 @@ class reader {
 
                     foreach ($header as $index => $colname) {
                         $assoc[$colname] = trim((string)($row[$index] ?? ''));
+
+                        $rawvalue = $rawdata[$i][$index] ?? null;
+                        if (in_array($colname, self::DATE_COLUMNS, true) && (is_int($rawvalue) || is_float($rawvalue))) {
+                            $assoc[$colname] = util::excel_serial_to_datetime((float)$rawvalue, $is1904);
+                        }
                     }
 
                     $rows[] = $assoc;
