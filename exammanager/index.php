@@ -402,6 +402,11 @@ if ($action === 'preview' && confirm_sesskey()) {
 
         } catch (Throwable $e) {
 
+            // The previous preview must not be shown again: it would look like the content of this file.
+            $rows = [];
+            unset($SESSION->$sessionkey);
+            $SESSION->$lockkey = 0;
+
             debugging('ExamManager preview error: ' . $e->getMessage(), DEBUG_DEVELOPER);
             echo $OUTPUT->notification(get_string('previewerrormsg', 'local_exammanager'), 'notifyproblem');
         }

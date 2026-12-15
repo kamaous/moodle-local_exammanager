@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_exammanager';
-$plugin->version = 2026121500;
+$plugin->version = 2026121501;
 $plugin->requires  = 2019111800; // Moodle 3.9+.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release = 'V9.5 Reliable dates (impossible dates refused, real Excel dates)';
+$plugin->release = 'V9.5.1 Reliable dates, empty columns ignored';

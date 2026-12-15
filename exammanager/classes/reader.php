@@ -60,7 +60,9 @@ class reader {
                 return $value;
             }, $header);
 
-            if (count($header) !== count(array_unique($header))) {
+            // Columns without a title (often left by Excel after the data) are ignored.
+            $titles = array_filter($header, 'strlen');
+            if (empty($titles) || count($titles) !== count(array_unique($titles))) {
                 throw new \moodle_exception(get_string('csvduplicatecolumns', 'local_exammanager'));
             }
 
@@ -79,6 +81,7 @@ class reader {
                     throw new \moodle_exception(get_string('csvcannotmapcolumns', 'local_exammanager'));
                 }
 
+                unset($combined['']);
                 $rows[] = array_map(function($value) {
                     return trim((string)$value);
                 }, $combined);
@@ -127,6 +130,8 @@ class reader {
                     return trim((string)$value);
                 }, $data[0]);
 
+                // Columns without a title (often left by Excel after the data) are ignored.
+                $header = array_filter($header, 'strlen');
                 if (empty($header) || count($header) !== count(array_unique($header))) {
                     throw new \moodle_exception(get_string('excelinvalidheaders', 'local_exammanager'));
                 }
@@ -148,6 +153,11 @@ class reader {
                         if (in_array($colname, self::DATE_COLUMNS, true) && (is_int($rawvalue) || is_float($rawvalue))) {
                             $assoc[$colname] = util::excel_serial_to_datetime((float)$rawvalue, $is1904);
                         }
+                    }
+
+                    // Content found only under columns without a title: not a planning row.
+                    if (count(array_filter($assoc, 'strlen')) === 0) {
+                        continue;
                     }
 
                     $rows[] = $assoc;
