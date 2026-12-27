@@ -21,14 +21,18 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_exammanager;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Exports a programmed planning (CSV, Excel, execution log).
+ */
 class exporter {
-
     /**
      * Neutralises CSV/Excel formulas and normalises scalar values.
+     *
+     * @param mixed $value Value to process.
+     * @return string
      */
     private static function sanitize_cell($value): string {
         if (is_bool($value)) {
@@ -41,10 +45,7 @@ class exporter {
             $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
         }
 
-        $value = str_replace(["
-", "
-"], "
-", $value);
+        $value = str_replace(["\r\n", "\r"], "\n", $value);
 
         if ($value !== '' && preg_match('/^[=+\-@]/', $value)) {
             $value = "'" . $value;
@@ -53,7 +54,17 @@ class exporter {
         return $value;
     }
 
+    /**
+     * Formats one cell for the exports.
+     *
+     * @param string $column Column name.
+     * @param mixed $value Value to process.
+     * @return string
+     */
     private static function export_cell(string $column, $value): string {
+        if ($column === 'status') {
+            $value = util::get_status_label((string)$value);
+        }
         $value = self::sanitize_cell($value);
 
         if (in_array($column, ['open_time', 'close_time'], true)) {
@@ -63,9 +74,11 @@ class exporter {
         return $value;
     }
 
-    /*
-    EXACT COLUMN ORDER EXPECTED BY THE PLANNING TEMPLATE
-    */
+    /**
+     * Lists the exported columns, in the order expected by the planning template.
+     *
+     * @return array
+     */
     private static function headers(): array {
         return [
             'course_shortname',
@@ -84,19 +97,22 @@ class exporter {
             'message',
             'teacher',
             'room',
-            'session'
+            'session',
         ];
     }
 
-    /*
-    CSV EXPORT (with UTF-8 BOM for Excel)
-    */
+    /**
+     * Writes the planning as a CSV file (UTF-8 with BOM, so that Excel displays accents correctly).
+     *
+     * @param array $rows Planning rows.
+     * @param string $filepath Path of the file to write.
+     */
     public static function export_csv(array $rows, string $filepath): void {
 
         $f = fopen($filepath, 'w');
 
         // UTF-8 BOM so accented characters display correctly in Excel.
-        fprintf($f, chr(0xEF).chr(0xBB).chr(0xBF));
+        fprintf($f, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
         fputcsv($f, self::headers(), ';');
 
@@ -104,7 +120,6 @@ class exporter {
         $emptyline = array_fill(0, count(self::headers()), '');
 
         foreach ($rows as $row) {
-
             $currentcourse = trim((string)($row['course_shortname'] ?? ''));
 
             if ($previouscourse !== null && $currentcourse !== $previouscourse) {
@@ -125,9 +140,12 @@ class exporter {
         fclose($f);
     }
 
-    /*
-    EXCEL EXPORT (.xlsx)
-    */
+    /**
+     * Writes the planning as an Excel file (.xlsx).
+     *
+     * @param array $rows Planning rows.
+     * @param string $filepath Path of the file to write.
+     */
     public static function export_excel(array $rows, string $filepath): void {
 
         $headers = self::headers();
@@ -138,7 +156,6 @@ class exporter {
         $emptyline = array_fill(0, count($headers), '');
 
         foreach ($rows as $row) {
-
             $currentcourse = trim((string)($row['course_shortname'] ?? ''));
 
             if ($previouscourse !== null && $currentcourse !== $previouscourse) {
@@ -154,22 +171,24 @@ class exporter {
             $matrix[] = $line;
 
             $previouscourse = $currentcourse;
-                }
+        }
 
         \local_exammanager\xlsx_writer::write($headers, $matrix, $filepath);
     }
 
-    /*
-    LOG EXPORT
-    */
+    /**
+     * Writes the execution log as a text file.
+     *
+     * @param array $rows Planning rows.
+     * @param string $filepath Path of the file to write.
+     */
     public static function export_log(array $rows, string $filepath): void {
 
         $lines = [];
 
         foreach ($rows as $row) {
-
             $lines[] =
-                '[' . self::sanitize_cell($row['status'] ?? '') . '] ' .
+                '[' . self::sanitize_cell(util::get_status_label((string)($row['status'] ?? ''))) . '] ' .
                 self::sanitize_cell($row['course_shortname'] ?? '') . ' | ' .
                 self::sanitize_cell($row['quiz_name'] ?? '') . ' | ' .
                 self::export_cell('open_time', $row['open_time'] ?? '') . ' -> ' .
@@ -178,118 +197,5 @@ class exporter {
         }
 
         file_put_contents($filepath, implode(PHP_EOL, $lines));
-    }
-
-    /*
-    HTML CONSTRUCTION FOR PDF
-    */
-    private static function build_grouped_html(array $rows, string $groupkey, callable $labelfn, string $title): string {
-
-        $groups = [];
-
-        foreach ($rows as $row) {
-
-            if (!in_array(($row['status'] ?? ''), ['PROGRAMMED', 'PROGRAMMÉ'], true)) {
-                continue;
-            }
-
-            $key = $labelfn((string)($row[$groupkey] ?? ''));
-
-            if (!isset($groups[$key])) {
-                $groups[$key] = [];
-            }
-
-            $groups[$key][] = $row;
-        }
-
-        $html = '<h2>'.s($title).'</h2>';
-
-        foreach ($groups as $group => $items) {
-
-            $html .= '<h3>'.s($group).'</h3>';
-
-            $html .= '<table border="1" cellpadding="4">
-                <tr>
-                    <th>' . s(get_string('quiz', 'local_exammanager')) . '</th>
-                    <th>' . s(get_string('course', 'local_exammanager')) . '</th>
-                    <th>' . s(get_string('sessionlabel', 'local_exammanager')) . '</th>
-                    <th>' . s(get_string('open', 'local_exammanager')) . '</th>
-                    <th>' . s(get_string('close', 'local_exammanager')) . '</th>
-                    <th>' . s(get_string('duration', 'local_exammanager')) . '</th>
-                    <th>' . s(get_string('accesskeylabel', 'local_exammanager')) . '</th>
-                    <th>' . s(get_string('sebexitcode', 'local_exammanager')) . '</th>
-                </tr>';
-
-            foreach ($items as $item) {
-
-                $html .= '<tr>
-                    <td>'.s($item['quiz_name'] ?? '').'</td>
-                    <td>'.s($item['course_shortname'] ?? '').'</td>
-                    <td>'.s($item['session'] ?? '').'</td>
-                    <td>'.s(self::export_cell('open_time', $item['open_time'] ?? '')).'</td>
-                    <td>'.s(self::export_cell('close_time', $item['close_time'] ?? '')).'</td>
-                    <td>'.s($item['time_limit'] ?? '').'</td>
-                    <td>'.s($item['access_code'] ?? '').'</td>
-                    <td>'.s($item['seb_exit_code'] ?? '').'</td>
-                </tr>';
-            }
-
-            $html .= '</table><br>';
-        }
-
-        return $html;
-    }
-
-    /*
-    PDF GENERATION
-    */
-    private static function export_pdf_from_html(string $html, string $filepath): void {
-
-        global $CFG;
-
-        require_once($CFG->dirroot.'/lib/tcpdf/tcpdf.php');
-
-        $pdf = new \TCPDF();
-
-        $pdf->SetCreator('Moodle');
-        $pdf->SetMargins(15,15,15);
-
-        $pdf->AddPage();
-
-        $pdf->SetFont('helvetica','',10);
-
-        $pdf->writeHTML($html);
-
-        $pdf->Output($filepath,'F');
-    }
-
-    /*
-    PDF BY ROOM
-    */
-    public static function export_pdf_by_room(array $rows, string $filepath): void {
-
-        $html = self::build_grouped_html(
-            $rows,
-            'room',
-            ['\\local_exammanager\\util','room_label'],
-            get_string('codesbyroom','local_exammanager')
-        );
-
-        self::export_pdf_from_html($html,$filepath);
-    }
-
-    /*
-    PDF BY SUPERVISOR
-    */
-    public static function export_pdf_by_teacher(array $rows, string $filepath): void {
-
-        $html = self::build_grouped_html(
-            $rows,
-            'teacher',
-            ['\\local_exammanager\\util','teacher_label'],
-            get_string('codesbyteacher','local_exammanager')
-        );
-
-        self::export_pdf_from_html($html,$filepath);
     }
 }

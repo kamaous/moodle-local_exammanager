@@ -1,0 +1,60 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_exammanager/dashboard
+
+    Dashboard page: figures and chart.
+
+    Context variables required for this template:
+    * nav, hero object Context of the page_header template.
+    * metrics array List of {label, value}.
+    * chart string HTML of the chart, rendered by the core Charts API.
+
+    Example context (json):
+    {
+        "nav": {
+            "items": [
+                {
+                    "url": "#",
+                    "label": "Dashboard",
+                    "active": true
+                }
+            ]
+        },
+        "hero": {
+            "title": "Dashboard",
+            "subtitle": "Overview",
+            "hasactions": false,
+            "actions": []
+        },
+        "metrics": [
+            {
+                "label": "Programmed exams",
+                "value": "12"
+            }
+        ],
+        "chart": "<div>Chart</div>"
+    }
+}}
+<div class="local-exammanager-app">
+    {{> local_exammanager/page_header}}
+    {{> local_exammanager/metric_grid}}
+    <div class="local-exammanager-panel">
+        <h3 class="local-exammanager-sectiontitle">{{#str}}analyticschart, local_exammanager{{/str}}</h3>
+        {{{chart}}}
+    </div>
+</div>

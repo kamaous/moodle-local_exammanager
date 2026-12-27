@@ -41,30 +41,30 @@ foreach (glob($base . '/*') as $tmpfile) {
 
 $files = [
     'csv' => [
-        'file' => $base . '/examens.csv',
-        'name' => 'Examens_' . date('Y-m-d_H-i') . '.csv',
-        'mime' => 'text/csv'
+        'file' => $base . '/exams.csv',
+        'name' => 'Exams_' . date('Y-m-d_H-i') . '.csv',
+        'mime' => 'text/csv',
     ],
     'excel' => [
-        'file' => $base . '/examens.xlsx',
-        'name' => 'Examens_' . date('Y-m-d_H-i') . '.xlsx',
-        'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        'file' => $base . '/exams.xlsx',
+        'name' => 'Exams_' . date('Y-m-d_H-i') . '.xlsx',
+        'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ],
     'log' => [
         'file' => $base . '/execution.txt',
         'name' => 'Execution_' . date('Y-m-d_H-i') . '.txt',
-        'mime' => 'text/plain'
+        'mime' => 'text/plain',
     ],
 ];
 
 if (!isset($files[$type])) {
-    throw new moodle_exception(get_string('invaliddownloadtype', 'local_exammanager'));
+    throw new moodle_exception('invaliddownloadtype', 'local_exammanager');
 }
 
 $info = $files[$type];
 
 if (!file_exists($info['file'])) {
-    throw new moodle_exception(get_string('filenotfound', 'local_exammanager'));
+    throw new moodle_exception('filenotfound', 'local_exammanager');
 }
 
 $realbase = realpath($base);

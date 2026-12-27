@@ -1,0 +1,55 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_exammanager/manual_entry
+
+    Form starting a manual entry, without any file.
+
+    Context variables required for this template:
+    * sesskey string Session key.
+    * startaction string Posted action.
+    * inputid string Id of the number field.
+    * maxrows int Maximum number of rows.
+    * help string Help text.
+    * hasshortname boolean Whether a course shortname is posted.
+    * shortname string Course shortname.
+
+    Example context (json):
+    {
+        "sesskey": "abc",
+        "startaction": "manualstart",
+        "inputid": "exammanager-manual-rowcount",
+        "maxrows": 50,
+        "help": "Help",
+        "hasshortname": false,
+        "shortname": ""
+    }
+}}
+<div class="local-exammanager-manualentry">
+    <h4>{{#str}}manualentry_title, local_exammanager{{/str}}</h4>
+    <div class="local-exammanager-muted small">{{help}}</div>
+    <form method="post" class="local-exammanager-spaced">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="{{startaction}}">
+        {{#hasshortname}}<input type="hidden" name="shortname" value="{{shortname}}">{{/hasshortname}}
+        <div class="local-exammanager-rowcount">
+            <label for="{{inputid}}">{{#str}}manualrow_count, local_exammanager{{/str}}</label>
+            <input type="number" id="{{inputid}}" name="rowcount" value="1" min="1" max="{{maxrows}}" step="1" class="form-control">
+            <button class="btn btn-outline-primary" type="submit">{{#str}}manualentry_start, local_exammanager{{/str}}</button>
+        </div>
+    </form>
+</div>

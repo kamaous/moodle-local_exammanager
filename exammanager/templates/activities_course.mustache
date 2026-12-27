@@ -1,0 +1,264 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_exammanager/activities_course
+
+    Sections and activities of a course, with the restriction to apply.
+
+    Example context (json):
+    {
+        "sesskey": "abc",
+        "fullname": "Course 1",
+        "courseshortname": "INFO101",
+        "sectionscount": "1 section",
+        "activitiescount": "1 activity",
+        "targetoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "hassections": true,
+        "sections": [
+            {
+                "id": 1,
+                "label": "Section 1",
+                "activitycount": 1,
+                "visible": true,
+                "restricted": false
+            }
+        ],
+        "hasactivities": true,
+        "activitygroups": [
+            {
+                "sectionkey": "section-1",
+                "sectionlabel": "Section 1",
+                "activities": [
+                    {
+                        "id": 1,
+                        "name": "Final exam",
+                        "url": "#",
+                        "modname": "quiz",
+                        "visible": true,
+                        "restricted": false
+                    }
+                ]
+            }
+        ],
+        "kindoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "hasgradeitems": true,
+        "directionoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "gradeoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "profileoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "operatoroptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "setoperatoroptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "simplefields": {
+            "prefix": ""
+        },
+        "setfields": {
+            "prefix": "set_"
+        }
+    }
+}}
+<form method="post" id="exammanager-activities-form">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="apply">
+    <input type="hidden" name="shortname" value="{{courseshortname}}">
+    <div class="local-exammanager-panel">
+        <h3 class="local-exammanager-sectiontitle">{{#str}}results, local_exammanager{{/str}}</h3>
+        <div class="local-exammanager-activity-summary">
+            <strong>{{fullname}}</strong>
+            <span>{{courseshortname}}</span>
+            <span>{{sectionscount}}</span>
+            <span>{{activitiescount}}</span>
+        </div>
+        <div class="local-exammanager-target-switch">
+            <div>
+                <label for="exammanager-target-type">{{#str}}elementtorestrict, local_exammanager{{/str}}</label>
+                <select name="targettype" id="exammanager-target-type" class="form-select custom-select">
+                    {{#targetoptions}}{{> local_exammanager/option}}{{/targetoptions}}
+                </select>
+            </div>
+            <div class="local-exammanager-activity-toolbar">
+                <button type="button" class="btn btn-outline-secondary" id="exammanager-select-all">{{#str}}selectalllabel, local_exammanager{{/str}}</button>
+                <button type="button" class="btn btn-outline-secondary" id="exammanager-select-none">{{#str}}selectnonelabel, local_exammanager{{/str}}</button>
+            </div>
+        </div>
+        <div data-target-panel="sections">
+            {{^hassections}}<div class="alert alert-warning">{{#str}}nosectionfoundincourse, local_exammanager{{/str}}</div>{{/hassections}}
+            {{#hassections}}
+            <div class="local-exammanager-preview-wrap">
+                <table class="generaltable local-exammanager-activity-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>{{#str}}sectioncol_tile, local_exammanager{{/str}}</th>
+                            <th>{{#str}}targettype_activities, local_exammanager{{/str}}</th>
+                            <th>{{#str}}visibilitylabel, local_exammanager{{/str}}</th>
+                            <th>{{#str}}restrictionslabel, local_exammanager{{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {{#sections}}
+                    <tr class="exammanager-section-target-row">
+                        <td><input type="checkbox" name="sectionids[]" value="{{id}}" class="exammanager-section-target" aria-label="{{label}}"></td>
+                        <td>{{label}}</td>
+                        <td>{{activitycount}}</td>
+                        <td>{{#visible}}<span class="local-exammanager-badge ok">{{#str}}visiblelabel, local_exammanager{{/str}}</span>{{/visible}}{{^visible}}<span class="local-exammanager-badge warn">{{#str}}hiddenlabel, local_exammanager{{/str}}</span>{{/visible}}</td>
+                        <td>{{#restricted}}<span class="local-exammanager-badge info">{{#str}}restrictionspresent, local_exammanager{{/str}}</span>{{/restricted}}{{^restricted}}<span class="local-exammanager-badge neutral">{{#str}}restrictionsnone, local_exammanager{{/str}}</span>{{/restricted}}</td>
+                    </tr>
+                    {{/sections}}
+                    </tbody>
+                </table>
+            </div>
+            {{/hassections}}
+        </div>
+        <div data-target-panel="activities">
+            {{^hasactivities}}<div class="alert alert-warning">{{#str}}noactivityfoundincourse, local_exammanager{{/str}}</div>{{/hasactivities}}
+            {{#hasactivities}}
+            <div class="local-exammanager-preview-wrap">
+                <table class="generaltable local-exammanager-activity-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>{{#str}}sectioncol_tile, local_exammanager{{/str}}</th>
+                            <th>{{#str}}activitylabel, local_exammanager{{/str}}</th>
+                            <th>{{#str}}moduletypelabel, local_exammanager{{/str}}</th>
+                            <th>{{#str}}visibilitylabel, local_exammanager{{/str}}</th>
+                            <th>{{#str}}restrictionslabel, local_exammanager{{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {{#activitygroups}}
+                    <tr class="local-exammanager-section-row">
+                        <td></td>
+                        <td colspan="5">{{sectionlabel}}</td>
+                    </tr>
+                    {{#activities}}
+                    <tr class="exammanager-activity-row" data-section-key="{{sectionkey}}">
+                        <td><input type="checkbox" name="cmids[]" value="{{id}}" class="exammanager-activity-target" aria-label="{{name}}"></td>
+                        <td>{{sectionlabel}}</td>
+                        <td>{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</td>
+                        <td>{{modname}}</td>
+                        <td>{{#visible}}<span class="local-exammanager-badge ok">{{#str}}visiblelabel, local_exammanager{{/str}}</span>{{/visible}}{{^visible}}<span class="local-exammanager-badge warn">{{#str}}hiddenlabel, local_exammanager{{/str}}</span>{{/visible}}</td>
+                        <td>{{#restricted}}<span class="local-exammanager-badge info">{{#str}}restrictionspresent, local_exammanager{{/str}}</span>{{/restricted}}{{^restricted}}<span class="local-exammanager-badge neutral">{{#str}}restrictionsnone, local_exammanager{{/str}}</span>{{/restricted}}</td>
+                    </tr>
+                    {{/activities}}
+                    {{/activitygroups}}
+                    </tbody>
+                </table>
+            </div>
+            {{/hasactivities}}
+        </div>
+    </div>
+    <div class="local-exammanager-panel">
+        <h3 class="local-exammanager-sectiontitle">{{#str}}restrictiontoapply_title, local_exammanager{{/str}}</h3>
+        <div class="local-exammanager-restriction-simple">
+            <div>
+                <label for="exammanager-restriction-kind">{{#str}}restrictiontype_label, local_exammanager{{/str}}</label>
+                <select name="restrictionkind" id="exammanager-restriction-kind" class="form-select custom-select">
+                    {{#kindoptions}}{{> local_exammanager/option}}{{/kindoptions}}
+                </select>
+            </div>
+            <label class="local-exammanager-checkline local-exammanager-showline">
+                <input type="checkbox" name="showrestriction" value="1" checked>
+                <span>{{#str}}showgreyedoutlabel, local_exammanager{{/str}}</span>
+            </label>
+        </div>
+        <div class="local-exammanager-restriction-fields" data-restriction-fields="date">
+            {{#simplefields}}{{> local_exammanager/restriction_date}}{{/simplefields}}
+        </div>
+        <div class="local-exammanager-restriction-fields" data-restriction-fields="grade">
+            {{^hasgradeitems}}<div class="alert alert-warning">{{#str}}nogradeavailableforcourse, local_exammanager{{/str}}</div>{{/hasgradeitems}}
+            {{#simplefields}}{{> local_exammanager/restriction_grade}}{{/simplefields}}
+        </div>
+        <div class="local-exammanager-restriction-fields" data-restriction-fields="profile">
+            {{#simplefields}}{{> local_exammanager/restriction_profile}}{{/simplefields}}
+        </div>
+        <div class="local-exammanager-restriction-fields" data-restriction-fields="set">
+            <div class="local-exammanager-formrow">
+                <div>
+                    <label for="exammanager-set-operator">{{#str}}setlogiclabel, local_exammanager{{/str}}</label>
+                    <select name="set_operator" id="exammanager-set-operator" class="form-select custom-select">
+                        {{#setoperatoroptions}}{{> local_exammanager/option}}{{/setoperatoroptions}}
+                    </select>
+                </div>
+            </div>
+            <label class="local-exammanager-checkline exammanager-set-toggle">
+                <input type="checkbox" name="set_date" value="1">
+                <span>{{#str}}restrictionkind_date, local_exammanager{{/str}}</span>
+            </label>
+            <div class="local-exammanager-set-fields" data-set-fields="date">
+                {{#setfields}}{{> local_exammanager/restriction_date}}{{/setfields}}
+            </div>
+            <label class="local-exammanager-checkline exammanager-set-toggle">
+                <input type="checkbox" name="set_grade" value="1">
+                <span>{{#str}}restrictionkind_grade, local_exammanager{{/str}}</span>
+            </label>
+            <div class="local-exammanager-set-fields" data-set-fields="grade">
+                {{#setfields}}{{> local_exammanager/restriction_grade}}{{/setfields}}
+            </div>
+            <label class="local-exammanager-checkline exammanager-set-toggle">
+                <input type="checkbox" name="set_profile" value="1">
+                <span>{{#str}}restrictionkind_profile, local_exammanager{{/str}}</span>
+            </label>
+            <div class="local-exammanager-set-fields" data-set-fields="profile">
+                {{#setfields}}{{> local_exammanager/restriction_profile}}{{/setfields}}
+            </div>
+        </div>
+        <div class="local-exammanager-toolbar">
+            <button class="btn btn-success" type="submit" id="exammanager-apply-activities-btn">{{#str}}activityapply_applysections, local_exammanager{{/str}}</button>
+        </div>
+    </div>
+</form>

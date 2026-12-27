@@ -1,0 +1,229 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_exammanager/activities_bulk
+
+    Preview of the grouped restrictions.
+
+    Example context (json):
+    {
+        "sesskey": "abc",
+        "shortname": "INFO101",
+        "maxrows": 50,
+        "linescount": "1 row",
+        "readycount": "1 ready",
+        "canapply": true,
+        "bulkkindoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "bulkdirectionoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "bulkdisplayoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "bulkrows": [
+            {
+                "index": 0,
+                "rownum": 2,
+                "selectlabel": "Select row 1",
+                "course": "INFO101",
+                "targetoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "sectionoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "sectioncurrent": "1",
+                "activityoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "activitycurrent": "",
+                "activitydisabled": true,
+                "kindoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "displayoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "showdate": true,
+                "showgrade": false,
+                "showprofile": false,
+                "showset": false,
+                "showremove": false,
+                "directionoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "datetime": "2026-12-16T08:30",
+                "gradeitem": "",
+                "grademin": "",
+                "grademax": "",
+                "profilefield": "",
+                "operatoroptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "profilevalue": "",
+                "setoperatoroptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "setdateoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "setgradeoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "setprofileoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "targetlabel": "Section 1",
+                "restrictionlabel": "Date",
+                "statuslabel": "Ready",
+                "statusok": true,
+                "message": "OK"
+            }
+        ]
+    }
+}}
+<div class="local-exammanager-panel">
+    <h3 class="local-exammanager-sectiontitle">{{#str}}filepreview_title, local_exammanager{{/str}}</h3>
+    <div class="local-exammanager-activity-summary">
+        <span>{{linescount}}</span>
+        <span>{{readycount}}</span>
+    </div>
+    <form method="post" id="exammanager-bulk-preview-form">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="shortname" value="{{shortname}}">
+        {{! Default button for implicit submission (Enter key): refresh, never a row deletion. }}
+        <button type="submit" name="action" value="bulkrefresh" tabindex="-1" aria-hidden="true" class="local-exammanager-defaultbutton"></button>
+        <div class="local-exammanager-bulkbar" data-region="exammanager-bulkbar">
+            <div class="local-exammanager-bulkbar-head">
+                <strong>{{#str}}bulk_title, local_exammanager{{/str}}</strong>
+                <span class="local-exammanager-muted small" data-region="selection-count"></span>
+            </div>
+            <div class="local-exammanager-bulkbar-fields">
+                <label>{{#str}}restrictionlabel, local_exammanager{{/str}}
+                    <select name="bulk[restriction_type]" class="form-select custom-select">{{#bulkkindoptions}}{{> local_exammanager/option}}{{/bulkkindoptions}}</select>
+                </label>
+                <label>{{#str}}directionlabel, local_exammanager{{/str}}
+                    <select name="bulk[date_direction]" class="form-select custom-select">{{#bulkdirectionoptions}}{{> local_exammanager/option}}{{/bulkdirectionoptions}}</select>
+                </label>
+                <label>{{#str}}datetimelabel, local_exammanager{{/str}}<input type="datetime-local" name="bulk[date_time]" class="form-control"></label>
+                <label>{{#str}}displaylabel, local_exammanager{{/str}}
+                    <select name="bulk[show]" class="form-select custom-select">{{#bulkdisplayoptions}}{{> local_exammanager/option}}{{/bulkdisplayoptions}}</select>
+                </label>
+            </div>
+            <div class="local-exammanager-bulkbar-buttons">
+                <button class="btn btn-primary" type="submit" name="action" value="bulkselapply" data-needs-selection="1">{{#str}}bulk_apply, local_exammanager{{/str}}</button>
+                <button class="btn btn-outline-primary" type="submit" name="action" value="bulkselduplicate" data-needs-selection="1">{{#str}}bulk_duplicate, local_exammanager{{/str}}</button>
+                <button class="btn btn-outline-danger" type="submit" name="action" value="bulkseldelete" data-needs-selection="1" data-confirm-delete="1">{{#str}}bulk_delete, local_exammanager{{/str}}</button>
+            </div>
+            <div class="local-exammanager-muted small">{{#str}}bulk_help, local_exammanager{{/str}}</div>
+        </div>
+        <div class="local-exammanager-preview-wrap">
+            <table class="generaltable local-exammanager-bulk-table">
+                <thead>
+                    <tr>
+                        <th class="col-select"><input type="checkbox" class="exammanager-select-all" title="{{#str}}bulk_selectall, local_exammanager{{/str}}" aria-label="{{#str}}bulk_selectall, local_exammanager{{/str}}"></th>
+                        <th>{{#str}}bulkcol_line, local_exammanager{{/str}}</th>
+                        <th>{{#str}}course, local_exammanager{{/str}}</th>
+                        <th>{{#str}}bulkcol_target, local_exammanager{{/str}}</th>
+                        <th>{{#str}}bulkcol_sectiontile, local_exammanager{{/str}}</th>
+                        <th>{{#str}}activitylabel, local_exammanager{{/str}}</th>
+                        <th>{{#str}}bulkcol_restriction, local_exammanager{{/str}}</th>
+                        <th>{{#str}}bulkcol_resolved, local_exammanager{{/str}}</th>
+                        <th>{{#str}}status, local_exammanager{{/str}}</th>
+                        <th>{{#str}}message, local_exammanager{{/str}}</th>
+                        <th>{{#str}}manualrow_actions, local_exammanager{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#bulkrows}}{{> local_exammanager/activities_bulk_row}}{{/bulkrows}}
+                </tbody>
+            </table>
+        </div>
+        <div class="local-exammanager-toolbar">
+            <button class="btn btn-outline-primary" type="submit" name="action" value="bulkaddrow">{{#str}}manualrow_add, local_exammanager{{/str}}</button>
+            <span class="local-exammanager-rowcount">
+                <input type="number" name="rowcount" value="5" min="1" max="{{maxrows}}" step="1" class="form-control" aria-label="{{#str}}manualrow_count, local_exammanager{{/str}}">
+                <button class="btn btn-outline-primary" type="submit" name="action" value="bulkaddrows">{{#str}}manualrows_add, local_exammanager{{/str}}</button>
+            </span>
+            <button class="btn btn-outline-secondary" type="submit" name="action" value="bulkrefresh">{{#str}}refreshpreview, local_exammanager{{/str}}</button>
+            <button class="btn btn-success" type="submit" name="action" value="bulkapply"{{^canapply}} disabled{{/canapply}}>{{#str}}applyallreadyrows, local_exammanager{{/str}}</button>
+        </div>
+    </form>
+</div>
+{{#js}}
+require(['local_exammanager/row_selection'], function(Selection) {
+    Selection.init('#exammanager-bulk-preview-form');
+});
+{{/js}}

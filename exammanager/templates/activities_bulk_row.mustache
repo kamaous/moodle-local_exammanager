@@ -1,0 +1,231 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_exammanager/activities_bulk_row
+
+    Row of the grouped restrictions table.
+
+    Example context (json):
+    {
+        "index": 0,
+        "rownum": 2,
+        "selectlabel": "Select row 1",
+        "course": "INFO101",
+        "targetoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "sectionoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "sectioncurrent": "1",
+        "activityoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "activitycurrent": "",
+        "activitydisabled": true,
+        "kindoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "displayoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "showdate": true,
+        "showgrade": false,
+        "showprofile": false,
+        "showset": false,
+        "showremove": false,
+        "directionoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "datetime": "2026-12-16T08:30",
+        "gradeitem": "",
+        "grademin": "",
+        "grademax": "",
+        "profilefield": "",
+        "operatoroptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "profilevalue": "",
+        "setoperatoroptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "setdateoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "setgradeoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "setprofileoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "targetlabel": "Section 1",
+        "restrictionlabel": "Date",
+        "statuslabel": "Ready",
+        "statusok": true,
+        "message": "OK"
+    }
+}}
+<tr class="exammanager-bulk-target-row">
+    <td class="col-select">
+        <input type="checkbox" name="selectedbulkrows[]" value="{{index}}" class="exammanager-row-select" aria-label="{{selectlabel}}">
+    </td>
+    <td>{{rownum}}</td>
+    <td>
+        <input type="text" name="rowedit[{{index}}][course_shortname]" value="{{course}}" class="form-control exammanager-bulk-course" aria-label="{{#str}}course, local_exammanager{{/str}}">
+    </td>
+    <td>
+        <select name="rowedit[{{index}}][target_type]" class="form-select custom-select exammanager-bulk-target-type" aria-label="{{#str}}bulkcol_target, local_exammanager{{/str}}">{{#targetoptions}}{{> local_exammanager/option}}{{/targetoptions}}</select>
+    </td>
+    <td>
+        <select name="rowedit[{{index}}][section]" class="form-select custom-select exammanager-bulk-section" data-current="{{sectioncurrent}}" aria-label="{{#str}}bulkcol_sectiontile, local_exammanager{{/str}}">{{#sectionoptions}}{{> local_exammanager/option}}{{/sectionoptions}}</select>
+    </td>
+    <td>
+        <select name="rowedit[{{index}}][activity]" class="form-select custom-select exammanager-bulk-activity" data-current="{{activitycurrent}}"{{#activitydisabled}} disabled{{/activitydisabled}} aria-label="{{#str}}activitylabel, local_exammanager{{/str}}">{{#activityoptions}}{{> local_exammanager/option}}{{/activityoptions}}</select>
+    </td>
+    <td class="local-exammanager-bulk-restriction-cell">
+        <div class="local-exammanager-bulk-restriction" data-bulk-restriction-row="1">
+            <div class="local-exammanager-bulk-main">
+                <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}restrictionlabel, local_exammanager{{/str}}</div>
+                    <select name="rowedit[{{index}}][restriction_type]" class="form-select custom-select exammanager-bulk-restriction-kind" aria-label="{{#str}}restrictionlabel, local_exammanager{{/str}}">{{#kindoptions}}{{> local_exammanager/option}}{{/kindoptions}}</select>
+                </div>
+                <div data-bulk-show="1"{{#showremove}} style="display:none;"{{/showremove}}>
+                    <div class="local-exammanager-bulk-label">{{#str}}displaylabel, local_exammanager{{/str}}</div>
+                    <select name="rowedit[{{index}}][show]" class="form-select custom-select" aria-label="{{#str}}displaylabel, local_exammanager{{/str}}">{{#displayoptions}}{{> local_exammanager/option}}{{/displayoptions}}</select>
+                </div>
+            </div>
+            <div class="local-exammanager-bulk-group" data-bulk-group="date"{{^showdate}} style="display:none;"{{/showdate}}>
+                <div class="local-exammanager-bulk-group-title">{{#str}}restrictionkind_date, local_exammanager{{/str}}</div>
+                <div class="local-exammanager-bulk-pair">
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}directionlabel, local_exammanager{{/str}}</div>
+                    <select name="rowedit[{{index}}][date_direction]" class="form-select custom-select" aria-label="{{#str}}directionlabel, local_exammanager{{/str}}">{{#directionoptions}}{{> local_exammanager/option}}{{/directionoptions}}</select>
+                    </div>
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}datetimelabel, local_exammanager{{/str}}</div>
+                    <input type="datetime-local" name="rowedit[{{index}}][date_time]" value="{{datetime}}" class="form-control" aria-label="{{#str}}datetimelabel, local_exammanager{{/str}}">
+                    </div>
+                </div>
+            </div>
+            <div class="local-exammanager-bulk-group" data-bulk-group="grade"{{^showgrade}} style="display:none;"{{/showgrade}}>
+                <div class="local-exammanager-bulk-group-title">{{#str}}restrictionkind_grade, local_exammanager{{/str}}</div>
+                <div class="local-exammanager-bulk-label">{{#str}}gradereflabel, local_exammanager{{/str}}</div>
+                <input type="text" name="rowedit[{{index}}][grade_item]" value="{{gradeitem}}" class="form-control" placeholder="{{#str}}gradeitemplaceholder, local_exammanager{{/str}}" aria-label="{{#str}}gradereflabel, local_exammanager{{/str}}">
+                <div class="local-exammanager-bulk-pair">
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}minimumlabel, local_exammanager{{/str}}</div>
+                    <input type="text" name="rowedit[{{index}}][grade_min]" value="{{grademin}}" class="form-control" placeholder="{{#str}}minpercentplaceholder, local_exammanager{{/str}}" aria-label="{{#str}}minimumlabel, local_exammanager{{/str}}">
+                    </div>
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}maximumlabel, local_exammanager{{/str}}</div>
+                    <input type="text" name="rowedit[{{index}}][grade_max]" value="{{grademax}}" class="form-control" placeholder="{{#str}}maxpercentplaceholder, local_exammanager{{/str}}" aria-label="{{#str}}maximumlabel, local_exammanager{{/str}}">
+                    </div>
+                </div>
+            </div>
+            <div class="local-exammanager-bulk-group" data-bulk-group="profile"{{^showprofile}} style="display:none;"{{/showprofile}}>
+                <div class="local-exammanager-bulk-group-title">{{#str}}restrictionkind_profile, local_exammanager{{/str}}</div>
+                <div class="local-exammanager-bulk-label">{{#str}}fieldlabel, local_exammanager{{/str}}</div>
+                <input type="text" name="rowedit[{{index}}][profile_field]" value="{{profilefield}}" class="form-control" placeholder="{{#str}}profilefieldplaceholder, local_exammanager{{/str}}" aria-label="{{#str}}fieldlabel, local_exammanager{{/str}}">
+                <div class="local-exammanager-bulk-pair">
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}conditionlabel, local_exammanager{{/str}}</div>
+                    <select name="rowedit[{{index}}][profile_operator]" class="form-select custom-select" aria-label="{{#str}}conditionlabel, local_exammanager{{/str}}">{{#operatoroptions}}{{> local_exammanager/option}}{{/operatoroptions}}</select>
+                    </div>
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}valuelabel, local_exammanager{{/str}}</div>
+                    <input type="text" name="rowedit[{{index}}][profile_value]" value="{{profilevalue}}" class="form-control" placeholder="{{#str}}valuelabel, local_exammanager{{/str}}" aria-label="{{#str}}valuelabel, local_exammanager{{/str}}">
+                    </div>
+                </div>
+            </div>
+            <div class="local-exammanager-bulk-group" data-bulk-group="set"{{^showset}} style="display:none;"{{/showset}}>
+                <div class="local-exammanager-bulk-group-title">{{#str}}restrictionkind_set, local_exammanager{{/str}}</div>
+                <div class="local-exammanager-bulk-pair">
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}logiclabel, local_exammanager{{/str}}</div>
+                    <select name="rowedit[{{index}}][set_operator]" class="form-select custom-select" aria-label="{{#str}}logiclabel, local_exammanager{{/str}}">{{#setoperatoroptions}}{{> local_exammanager/option}}{{/setoperatoroptions}}</select>
+                    </div>
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}restrictionkind_date, local_exammanager{{/str}}</div>
+                    <select name="rowedit[{{index}}][set_date]" class="form-select custom-select exammanager-bulk-set-toggle" data-bulk-set-toggle="date" aria-label="{{#str}}restrictionkind_date, local_exammanager{{/str}}">{{#setdateoptions}}{{> local_exammanager/option}}{{/setdateoptions}}</select>
+                    </div>
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}restrictionkind_grade, local_exammanager{{/str}}</div>
+                    <select name="rowedit[{{index}}][set_grade]" class="form-select custom-select exammanager-bulk-set-toggle" data-bulk-set-toggle="grade" aria-label="{{#str}}restrictionkind_grade, local_exammanager{{/str}}">{{#setgradeoptions}}{{> local_exammanager/option}}{{/setgradeoptions}}</select>
+                    </div>
+                    <div>
+                    <div class="local-exammanager-bulk-label">{{#str}}restrictionkind_profile, local_exammanager{{/str}}</div>
+                    <select name="rowedit[{{index}}][set_profile]" class="form-select custom-select exammanager-bulk-set-toggle" data-bulk-set-toggle="profile" aria-label="{{#str}}restrictionkind_profile, local_exammanager{{/str}}">{{#setprofileoptions}}{{> local_exammanager/option}}{{/setprofileoptions}}</select>
+                    </div>
+                </div>
+            </div>
+            <div class="local-exammanager-bulk-group local-exammanager-bulk-remove" data-bulk-group="remove"{{^showremove}} style="display:none;"{{/showremove}}>
+                <strong>{{#str}}removealltargetrestrictions, local_exammanager{{/str}}</strong>
+            </div>
+        </div>
+    </td>
+    <td>{{targetlabel}}<br>{{restrictionlabel}}</td>
+    <td><span class="local-exammanager-badge {{#statusok}}ok{{/statusok}}{{^statusok}}err{{/statusok}}">{{statuslabel}}</span></td>
+    <td>{{message}}</td>
+    <td class="col-rowactions">
+        <button type="submit" name="duplicatebulkrow" value="{{index}}" class="btn btn-sm btn-outline-secondary" formnovalidate>{{#str}}rowduplicate, local_exammanager{{/str}}</button>
+        <button type="submit" name="removebulkrow" value="{{index}}" class="btn btn-sm btn-outline-danger" formnovalidate>{{#str}}manualrow_delete, local_exammanager{{/str}}</button>
+    </td>
+</tr>

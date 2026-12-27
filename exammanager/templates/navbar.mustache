@@ -15,23 +15,26 @@
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 }}
 {{!
-    @template local_exammanager/chart_panel
+    @template local_exammanager/navbar
 
-    A panel containing a titled canvas element, used by the dashboard page
-    to host its Chart.js analytics chart. The chart itself is drawn by the
-    local_exammanager/dashboard_chart AMD module.
-
-    Classes required for JS: none.
-    Data attributes required for JS: none.
+    Navigation links shown at the top of every plugin page.
 
     Context variables required for this template:
-    * title string Panel title.
-    * canvasid string Id attribute for the <canvas> element.
+    * items array List of {url, label, active}.
 
     Example context (json):
-    {"title": "Analytics chart", "canvasid": "exammanager-chart"}
+    {
+        "items": [
+            {
+                "url": "#",
+                "label": "Dashboard",
+                "active": true
+            }
+        ]
+    }
 }}
-<div class="local-exammanager-panel">
-    <h3 class="local-exammanager-sectiontitle">{{title}}</h3>
-    <canvas id="{{canvasid}}" height="110"></canvas>
-</div>
+<nav class="local-exammanager-nav">
+    {{#items}}
+    <a href="{{url}}"{{#active}} class="active" aria-current="page"{{/active}}>{{label}}</a>
+    {{/items}}
+</nav>

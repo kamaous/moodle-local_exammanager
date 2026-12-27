@@ -1,12 +1,8 @@
-# Moodle Plugins Directory — English description
+# Moodle Marketplace: English description
 
-Reference text for the "Description" field of the Moodle Plugins Directory
-submission form (addresses review issue #14, "Provide an English Marketplace
-description"). This file is not part of the installable plugin package; it
-exists only as a source of truth in this repository so the wording is
-tracked and can be reused/updated. **Nobody has submitted this to the
-Moodle Plugins Directory on the user's behalf — copy it into the submission
-form manually.**
+Text for the description fields of the plugin page on
+https://marketplace.moodle.com (review issue #14). This file is not part of the
+installation package.
 
 ---
 
@@ -25,6 +21,10 @@ code of every quiz listed — across as many courses as the file contains.
 
 **Exam programming**
 - Drag-and-drop CSV/XLSX/XLS upload, with a downloadable template.
+- Manual entry without a file: add one or several rows directly in the table.
+- Row selection to set the same dates, duration or codes on several exams, or
+  to duplicate or delete them.
+- Optional duration: leave it empty to keep the current time limit of the quiz.
 - Editable preview table with live validation before anything is saved.
 - Quiz picker limited to the course's own active quizzes (no duplicates,
   no recycle-bin entries).
@@ -34,7 +34,7 @@ code of every quiz listed — across as many courses as the file contains.
   date/time can share one access code and one SEB code, or each get their
   own.
 - A post-programming lock keeps a finished batch read-only until a new
-  file is uploaded, preventing accidental re-programming.
+  file is uploaded or a new manual entry is started, preventing accidental re-programming.
 - Automatically un-hides the quiz activity and its section if needed.
 - CSV, Excel and log exports of every programmed batch.
 
@@ -42,23 +42,30 @@ code of every quiz listed — across as many courses as the file contains.
 Programmed exams, rooms and supervisors in use, exams scheduled today,
 total questions across every scheduled quiz, students enrolled in the
 targeted courses, average participants and participation rate per test,
-and average attempt duration — with an analytics chart.
+and average attempt duration — with a chart.
 
 **Also included**
 - A bulk activity/section availability-restriction planner (by date, grade,
-  user profile field, or a combined set), with its own CSV/XLSX bulk mode.
+  user profile field, or a combined set), with its own CSV/XLSX bulk mode and
+  manual entry.
 - An interactive calendar of every scheduled exam with room/supervisor
   conflict detection.
 - A filterable, paginated scheduling history (access codes are never shown
   in this view).
-- A room/supervisor conflict report.
+- A room/supervisor conflict report and a summary of the exam sessions.
 - A quick-access link in Moodle's primary navigation for managers and
   administrators.
 
-The plugin only ever touches the quiz fields it is explicitly asked to
-program, keeps its own scheduling records in a dedicated database table,
-and implements Moodle's Privacy API as a null provider — it does not store
-or process any personal data tied to a Moodle user account.
+**Requirements**
+Moodle 3.9 or later, with the core Quiz activity. Safe Exam Browser settings
+use the core SEB quiz access rule. No external service, account or paid
+subscription is needed. The interface is available in English and French.
+
+**Data and privacy**
+The plugin only changes the quiz fields it is asked to program, and keeps its
+scheduling records in its own database table. It implements Moodle's Privacy
+API: the id of the user who last programmed an exam is stored, exported and
+deleted on request. No data leaves the Moodle site.
 
 ## Suggested tags / categories
 

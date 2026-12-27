@@ -34,7 +34,6 @@ require_once($CFG->libdir . '/externallib.php');
  * planning quiz selector.
  */
 class get_quiz_list extends \external_api {
-
     /**
      * Describes the parameters for execute().
      *

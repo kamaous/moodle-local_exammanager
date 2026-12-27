@@ -65,10 +65,20 @@ define(['core/str'], function(Str) {
                 var applyButton = document.getElementById('exammanager-apply-activities-btn');
                 var showLine = form.querySelector('.local-exammanager-showline');
 
+                /**
+                 * Returns the checkboxes of the target type being shown.
+                 *
+                 * @return {Array}
+                 */
                 function currentTargets() {
                     return targetType && targetType.value === 'activities' ? activityTargets : sectionTargets;
                 }
 
+                /**
+                 * Ticks or unticks every visible target.
+                 *
+                 * @param {Boolean} checked New state.
+                 */
                 function setCurrentTargets(checked) {
                     currentTargets().forEach(function(checkbox) {
                         checkbox.checked = checked;
@@ -86,6 +96,9 @@ define(['core/str'], function(Str) {
                     });
                 }
 
+                /**
+                 * Updates the label of the submit button.
+                 */
                 function syncApplyButton() {
                     if (!applyButton) {
                         return;
@@ -105,6 +118,9 @@ define(['core/str'], function(Str) {
                         : strings.applysections;
                 }
 
+                /**
+                 * Shows the sections or the activities, depending on the target type.
+                 */
                 function syncTargetPanels() {
                     var value = targetType ? targetType.value : 'sections';
                     form.querySelectorAll('[data-target-panel]').forEach(function(panel) {
@@ -121,6 +137,9 @@ define(['core/str'], function(Str) {
                     syncApplyButton();
                 }
 
+                /**
+                 * Shows the fields of the selected restriction type.
+                 */
                 function syncRestrictionFields() {
                     var value = restrictionKind ? restrictionKind.value : 'date';
                     form.querySelectorAll('[data-restriction-fields]').forEach(function(panel) {
@@ -132,6 +151,9 @@ define(['core/str'], function(Str) {
                     syncApplyButton();
                 }
 
+                /**
+                 * Shows the fields of the restrictions ticked in a set.
+                 */
                 function syncSetFields() {
                     form.querySelectorAll('.exammanager-set-toggle input').forEach(function(toggle) {
                         var key = toggle.name.replace('set_', '');
@@ -142,6 +164,9 @@ define(['core/str'], function(Str) {
                     });
                 }
 
+                /**
+                 * Disables the value field for the operators that do not need one.
+                 */
                 function syncProfileValues() {
                     form.querySelectorAll('.exammanager-profile-operator').forEach(function(operator) {
                         var wrap = operator.closest('.local-exammanager-formrow');

@@ -1,0 +1,77 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_exammanager/activities
+
+    Access restrictions page: course search, grouped restrictions and course content.
+
+    Example context (json):
+    {
+        "nav": {
+            "items": [
+                {
+                    "url": "#",
+                    "label": "Dashboard",
+                    "active": true
+                }
+            ]
+        },
+        "hero": {
+            "title": "Dashboard",
+            "subtitle": "Overview",
+            "hasactions": false,
+            "actions": []
+        },
+        "notifications": "",
+        "sesskey": "abc",
+        "shortname": "",
+        "templateurl": "#",
+        "hasbulk": false,
+        "hascourse": false
+    }
+}}
+<div class="local-exammanager-app">
+    {{> local_exammanager/page_header}}
+    {{{notifications}}}
+    <div class="local-exammanager-panel">
+        <form method="get" class="local-exammanager-inline-form">
+            <label for="exammanager-shortname">{{#str}}courseshortnamelabel, local_exammanager{{/str}}</label>
+            <input type="text" id="exammanager-shortname" name="shortname" value="{{shortname}}" class="form-control" required>
+            <button class="btn btn-primary" type="submit">{{#str}}previewactivities, local_exammanager{{/str}}</button>
+        </form>
+    </div>
+    <div class="local-exammanager-panel">
+        <h3 class="local-exammanager-sectiontitle">{{#str}}bulkrestrictions_title, local_exammanager{{/str}}</h3>
+        <div class="local-exammanager-activity-toolbar">
+            <a href="{{templateurl}}" class="btn btn-secondary">{{#str}}downloadexceltemplate, local_exammanager{{/str}}</a>
+        </div>
+        <form method="post" enctype="multipart/form-data" class="local-exammanager-bulk-upload">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="bulkpreview">
+            <input type="hidden" name="shortname" value="{{shortname}}">
+            <div class="local-exammanager-dropzone">
+                <div><strong>{{#str}}dropzonelabel, local_exammanager{{/str}}</strong></div>
+                <input type="file" name="activityfile" accept=".csv,.xlsx,.xls" required aria-label="{{#str}}dropzonelabel, local_exammanager{{/str}}">
+            </div>
+            <button class="btn btn-primary local-exammanager-spaced" type="submit">{{#str}}previewfile, local_exammanager{{/str}}</button>
+        </form>
+        {{#manualentry}}{{> local_exammanager/manual_entry}}{{/manualentry}}
+    </div>
+    {{#hasbulk}}{{#bulk}}{{> local_exammanager/activities_bulk}}{{/bulk}}{{/hasbulk}}
+    {{#coursenotfound}}<div class="alert alert-danger">{{#str}}shortnamenotfound, local_exammanager{{/str}}</div>{{/coursenotfound}}
+    {{#hascourse}}{{#course}}{{> local_exammanager/activities_course}}{{/course}}{{/hascourse}}
+</div>

@@ -1,0 +1,214 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_exammanager/programming
+
+    Exam programming page: upload form, manual entry, preview table and results.
+
+    Context variables required for this template:
+    * nav, hero object Context of the page_header template.
+    * sesskey string Session key.
+    * templateurl string Link to the Excel template.
+    * allowsharedcodes boolean Value of the "allow shared codes" option.
+    * maxrows int Maximum number of rows added at once.
+    * manualentry object Context of the manual_entry template.
+    * notifications string HTML of the notifications.
+    * hasrows boolean Whether there are rows to display.
+    * locked boolean Whether the operation is finished.
+    * canprogram boolean Whether at least one row is ready.
+    * bulkactions array Options of the grouped actions.
+    * rows array Rows of the table.
+    * hasdownloads boolean Whether the export files are available.
+    * downloads array List of {url, label}.
+
+    Example context (json):
+    {
+        "nav": {
+            "items": [
+                {
+                    "url": "#",
+                    "label": "Dashboard",
+                    "active": true
+                }
+            ]
+        },
+        "hero": {
+            "title": "Dashboard",
+            "subtitle": "Overview",
+            "hasactions": false,
+            "actions": []
+        },
+        "sesskey": "abc",
+        "templateurl": "#",
+        "allowsharedcodes": true,
+        "maxrows": 50,
+        "notifications": "",
+        "hasrows": true,
+        "locked": false,
+        "canprogram": true,
+        "bulkactions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "rows": [
+            {
+                "index": 1,
+                "rowlocked": false,
+                "selectlabel": "Select row 2",
+                "course": "INFO101",
+                "quizname": "Final exam",
+                "accesscode": "12345",
+                "sebcode": "54321",
+                "statuslabel": "Ready",
+                "message": "OK",
+                "open": "2026-12-16T08:30",
+                "openrefused": "",
+                "close": "2026-12-16T10:30",
+                "closerefused": "",
+                "timelimit": "120",
+                "accessoptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "seboptions": [
+                    {
+                        "value": "keep",
+                        "label": "Keep",
+                        "selected": true
+                    }
+                ],
+                "coursevalid": "valid",
+                "quizrequired": "1",
+                "hasquizzes": true,
+                "quizoptions": [
+                    {
+                        "value": "4",
+                        "label": "Final exam",
+                        "selected": true
+                    }
+                ],
+                "noquiz": false,
+                "nocourse": false
+            }
+        ],
+        "hasdownloads": false,
+        "downloads": []
+    }
+}}
+<div class="local-exammanager-app">
+    {{> local_exammanager/page_header}}
+    <div class="local-exammanager-panel">
+        <a href="{{templateurl}}" class="btn btn-secondary">{{#str}}downloadexceltemplate, local_exammanager{{/str}}</a>
+
+        <form method="post" enctype="multipart/form-data" class="local-exammanager-spaced">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="preview">
+            <div class="local-exammanager-dropzone">
+                <div><strong>{{#str}}dropzonelabel, local_exammanager{{/str}}</strong></div>
+                <div class="local-exammanager-muted small">{{#str}}dateformathint, local_exammanager{{/str}}</div>
+                <input type="file" name="planningfile" accept=".csv,.xlsx,.xls" required aria-label="{{#str}}dropzonelabel, local_exammanager{{/str}}">
+            </div>
+            <div class="form-check local-exammanager-spaced">
+                <input type="checkbox" class="form-check-input" id="allow-shared-codes-upload" name="allow_shared_codes" value="1"{{#allowsharedcodes}} checked{{/allowsharedcodes}}>
+                <label class="form-check-label" for="allow-shared-codes-upload">{{#str}}allowsharedcodes, local_exammanager{{/str}}</label>
+                <div class="local-exammanager-muted small">{{#str}}allowsharedcodes_help, local_exammanager{{/str}}</div>
+            </div>
+            <button type="submit" class="btn btn-primary local-exammanager-spaced">{{#str}}previewplanning, local_exammanager{{/str}}</button>
+        </form>
+
+        {{#manualentry}}{{> local_exammanager/manual_entry}}{{/manualentry}}
+
+        {{{notifications}}}
+
+        {{#hasrows}}
+        <h3>{{#str}}results, local_exammanager{{/str}}</h3>
+        <form method="post" id="exammanager-preview-form">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            {{^locked}}
+            {{! Default button for implicit submission (Enter key): refresh, never a row deletion. }}
+            <button type="submit" name="action" value="refreshrows" tabindex="-1" aria-hidden="true" class="local-exammanager-defaultbutton"></button>
+            {{> local_exammanager/programming_bulkbar}}
+            {{/locked}}
+            <div class="local-exammanager-preview-wrap">
+                <table class="generaltable local-exammanager-preview-table">
+                    <thead>
+                        <tr>
+                            {{^locked}}<th class="col-select"><input type="checkbox" class="exammanager-select-all" title="{{#str}}bulk_selectall, local_exammanager{{/str}}" aria-label="{{#str}}bulk_selectall, local_exammanager{{/str}}"></th>{{/locked}}
+                            <th class="col-course">{{#str}}course, local_exammanager{{/str}}</th>
+                            <th class="col-quizname">{{#str}}col_quizdetected, local_exammanager{{/str}}</th>
+                            <th class="col-quizselect">{{#str}}col_quiztoprogram, local_exammanager{{/str}}</th>
+                            <th class="col-open">{{#str}}open, local_exammanager{{/str}}</th>
+                            <th class="col-close">{{#str}}close, local_exammanager{{/str}}</th>
+                            <th class="col-duration">{{#str}}col_durationminutes, local_exammanager{{/str}}</th>
+                            <th class="col-accessaction">{{#str}}col_accessaction, local_exammanager{{/str}}</th>
+                            <th class="col-sebaction">{{#str}}col_sebaction, local_exammanager{{/str}}</th>
+                            <th class="col-accesscode">{{#str}}accesscode, local_exammanager{{/str}}</th>
+                            <th class="col-sebcode">{{#str}}sebexitcode, local_exammanager{{/str}}</th>
+                            <th class="col-message">{{#str}}message, local_exammanager{{/str}}</th>
+                            {{^locked}}<th class="col-rowactions">{{#str}}manualrow_actions, local_exammanager{{/str}}</th>{{/locked}}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#rows}}
+                        {{#rowlocked}}{{> local_exammanager/programming_locked_row}}{{/rowlocked}}
+                        {{^rowlocked}}{{> local_exammanager/programming_row}}{{/rowlocked}}
+                        {{/rows}}
+                    </tbody>
+                </table>
+            </div>
+            {{^locked}}
+            <div class="form-check local-exammanager-spaced">
+                <input type="checkbox" class="form-check-input" id="allow-shared-codes-preview" name="allow_shared_codes" value="1"{{#allowsharedcodes}} checked{{/allowsharedcodes}}>
+                <label class="form-check-label" for="allow-shared-codes-preview">{{#str}}allowsharedcodes, local_exammanager{{/str}}</label>
+                <div class="local-exammanager-muted small">{{#str}}allowsharedcodes_help, local_exammanager{{/str}}</div>
+            </div>
+            <div class="local-exammanager-toolbar">
+                <button class="btn btn-outline-primary" type="submit" name="action" value="addrow">{{#str}}manualrow_add, local_exammanager{{/str}}</button>
+                <span class="local-exammanager-rowcount">
+                    <input type="number" name="rowcount" value="5" min="1" max="{{maxrows}}" step="1" class="form-control" aria-label="{{#str}}manualrow_count, local_exammanager{{/str}}">
+                    <button class="btn btn-outline-primary" type="submit" name="action" value="addrows">{{#str}}manualrows_add, local_exammanager{{/str}}</button>
+                </span>
+                <button class="btn btn-outline-secondary" type="submit" name="action" value="refreshrows">{{#str}}refreshpreview, local_exammanager{{/str}}</button>
+                <button class="btn btn-success" type="submit" name="action" value="program" id="exammanager-program-btn"{{^canprogram}} disabled{{/canprogram}}>{{#str}}programexams, local_exammanager{{/str}}</button>
+            </div>
+            <div class="local-exammanager-muted small local-exammanager-spaced">{{#str}}manualrow_refreshhint, local_exammanager{{/str}}</div>
+            <div class="local-exammanager-muted small">{{#str}}duration_help, local_exammanager{{/str}}</div>
+            {{/locked}}
+        </form>
+        {{#hasdownloads}}
+        <h3 class="local-exammanager-spaced">{{#str}}downloadssection, local_exammanager{{/str}}</h3>
+        <ul class="list-unstyled">
+            {{#downloads}}<li><a href="{{url}}">{{label}}</a></li>{{/downloads}}
+        </ul>
+        {{/hasdownloads}}
+        {{/hasrows}}
+    </div>
+</div>
+{{#hasrows}}{{^locked}}
+{{#js}}
+require(['local_exammanager/preview_validation', 'local_exammanager/row_selection'], function(Validation, Selection) {
+    Validation.init();
+    Selection.init('#exammanager-preview-form');
+});
+{{/js}}
+{{/locked}}{{/hasrows}}

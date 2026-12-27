@@ -1,0 +1,193 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_exammanager/history
+
+    History page: figures, filters and programmed exams.
+
+    Example context (json):
+    {
+        "nav": {
+            "items": [
+                {
+                    "url": "#",
+                    "label": "Dashboard",
+                    "active": true
+                }
+            ]
+        },
+        "hero": {
+            "title": "Dashboard",
+            "subtitle": "Overview",
+            "hasactions": false,
+            "actions": []
+        },
+        "metrics": [],
+        "actionurl": "#",
+        "q": "",
+        "shortname": "",
+        "datefrom": "",
+        "dateto": "",
+        "courseoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "statusoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "teacheroptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "roomoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "sessionoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "perpageoptions": [
+            {
+                "value": "keep",
+                "label": "Keep",
+                "selected": true
+            }
+        ],
+        "reseturl": "#",
+        "exporturl": "#",
+        "pagingbar": "",
+        "hasrows": true,
+        "headers": [
+            "Course"
+        ],
+        "rows": [
+            {
+                "course": "Course 1",
+                "courseurl": "#",
+                "shortname": "INFO101",
+                "quiz": "Final exam",
+                "quizurl": "#",
+                "section": "Section 1",
+                "open": "2026-12-16 08:30",
+                "close": "2026-12-16 10:30",
+                "duration": "120 min",
+                "modified": "2026-12-15 10:00"
+            }
+        ]
+    }
+}}
+<div class="local-exammanager-app">
+    {{> local_exammanager/page_header}}
+    {{> local_exammanager/metric_grid}}
+    <div class="local-exammanager-panel">
+        <h3 class="local-exammanager-sectiontitle">{{#str}}historyfilters_title, local_exammanager{{/str}}</h3>
+        <form method="get" action="{{actionurl}}">
+            <div class="local-exammanager-formrow">
+                <div>
+                    <label for="id_q">{{#str}}historyfilters_search, local_exammanager{{/str}}</label>
+                    <input class="form-control" type="text" id="id_q" name="q" value="{{q}}" placeholder="{{#str}}historyfilters_searchplaceholder, local_exammanager{{/str}}">
+                </div>
+                <div>
+                    <label for="id_courseid">{{#str}}course, local_exammanager{{/str}}</label>
+                    <select class="form-select custom-select" id="id_courseid" name="courseid">{{#courseoptions}}{{> local_exammanager/option}}{{/courseoptions}}</select>
+                </div>
+                <div>
+                    <label for="id_shortname">{{#str}}shortnamelabel, local_exammanager{{/str}}</label>
+                    <input class="form-control" type="text" id="id_shortname" name="shortname" value="{{shortname}}">
+                </div>
+                <div>
+                    <label for="id_status">{{#str}}status, local_exammanager{{/str}}</label>
+                    <select class="form-select custom-select" id="id_status" name="status">{{#statusoptions}}{{> local_exammanager/option}}{{/statusoptions}}</select>
+                </div>
+                <div>
+                    <label for="id_teacher">{{#str}}teacher, local_exammanager{{/str}}</label>
+                    <select class="form-select custom-select" id="id_teacher" name="teacher">{{#teacheroptions}}{{> local_exammanager/option}}{{/teacheroptions}}</select>
+                </div>
+                <div>
+                    <label for="id_room">{{#str}}room, local_exammanager{{/str}}</label>
+                    <select class="form-select custom-select" id="id_room" name="room">{{#roomoptions}}{{> local_exammanager/option}}{{/roomoptions}}</select>
+                </div>
+                <div>
+                    <label for="id_session">{{#str}}historyfilters_session, local_exammanager{{/str}}</label>
+                    <select class="form-select custom-select" id="id_session" name="session">{{#sessionoptions}}{{> local_exammanager/option}}{{/sessionoptions}}</select>
+                </div>
+                <div>
+                    <label for="id_datefrom">{{#str}}historyfilters_datefrom, local_exammanager{{/str}}</label>
+                    <input class="form-control" type="date" id="id_datefrom" name="datefrom" value="{{datefrom}}">
+                </div>
+                <div>
+                    <label for="id_dateto">{{#str}}historyfilters_dateto, local_exammanager{{/str}}</label>
+                    <input class="form-control" type="date" id="id_dateto" name="dateto" value="{{dateto}}">
+                </div>
+                <div>
+                    <label for="id_perpage">{{#str}}historyfilters_perpage, local_exammanager{{/str}}</label>
+                    <select class="form-select custom-select" id="id_perpage" name="perpage">{{#perpageoptions}}{{> local_exammanager/option}}{{/perpageoptions}}</select>
+                </div>
+            </div>
+            <div class="local-exammanager-actions">
+                <input type="submit" value="{{#str}}historyfilters_filter, local_exammanager{{/str}}">
+                <a href="{{reseturl}}">{{#str}}historyfilters_reset, local_exammanager{{/str}}</a>
+                <a href="{{exporturl}}">{{#str}}historyfilters_exportcsv, local_exammanager{{/str}}</a>
+            </div>
+        </form>
+    </div>
+    <div class="local-exammanager-panel">
+        <h3 class="local-exammanager-sectiontitle">{{#str}}historytable_title, local_exammanager{{/str}}</h3>
+        <div class="local-exammanager-muted">{{#str}}historytable_codesnotshown, local_exammanager{{/str}}</div>
+        {{{pagingbar}}}
+        {{#hasrows}}
+        <div class="local-exammanager-tablewrap">
+            <table class="generaltable local-exammanager-history-table">
+                <thead><tr>{{#headers}}<th>{{.}}</th>{{/headers}}</tr></thead>
+                <tbody>
+                    {{#rows}}
+                    <tr>
+                        <td>{{#courseurl}}<a href="{{courseurl}}" target="_blank" rel="noopener">{{course}}</a>{{/courseurl}}{{^courseurl}}-{{/courseurl}}</td>
+                        <td>{{shortname}}</td>
+                        <td>{{#quizurl}}<a href="{{quizurl}}" target="_blank" rel="noopener">{{quiz}}</a>{{/quizurl}}{{^quizurl}}{{quiz}}{{/quizurl}}</td>
+                        <td>{{section}}</td>
+                        <td>{{open}}</td>
+                        <td>{{close}}</td>
+                        <td>{{duration}}</td>
+                        <td>{{modified}}</td>
+                    </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{/hasrows}}
+        {{^hasrows}}<div class="local-exammanager-muted">{{#str}}historytable_norecords, local_exammanager{{/str}}</div>{{/hasrows}}
+        {{{pagingbar}}}
+    </div>
+</div>

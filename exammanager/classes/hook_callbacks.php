@@ -21,15 +21,18 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_exammanager;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Core hook callbacks.
+ */
 class hook_callbacks {
-
     /**
      * Adds a quick access link to the plugin in the primary navigation bar,
      * only for authorised users (managers and administrators).
+     *
+     * @param \core\hook\navigation\primary_extend $hook Primary navigation hook.
      */
     public static function primary_extend(\core\hook\navigation\primary_extend $hook): void {
         if (!isloggedin() || isguestuser()) {
