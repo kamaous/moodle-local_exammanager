@@ -55,6 +55,15 @@ define(['core/ajax', 'core/str'], function(Ajax, Str) {
         });
     }
 
+    /**
+     * Adds an option to a select element.
+     *
+     * @param {Element} select Select element.
+     * @param {String} value Option value.
+     * @param {String} label Option label.
+     * @param {Object} dataset Data attributes.
+     * @return {Element}
+     */
     function addOption(select, value, label, dataset) {
         var option = document.createElement('option');
         option.value = value || '';
@@ -68,10 +77,22 @@ define(['core/ajax', 'core/str'], function(Ajax, Str) {
         return option;
     }
 
+    /**
+     * Returns the selected value, or the value set by the server.
+     *
+     * @param {Element} select Select element.
+     * @return {String}
+     */
     function selectedOrCurrent(select) {
         return select.value || select.dataset.current || '';
     }
 
+    /**
+     * Selects a value, adding it when it does not exist.
+     *
+     * @param {Element} select Select element.
+     * @param {String} value Value to select.
+     */
     function setSelectValue(select, value) {
         value = value || '';
         var exists = Array.prototype.some.call(select.options, function(option) {
@@ -84,10 +105,24 @@ define(['core/ajax', 'core/str'], function(Ajax, Str) {
         select.dataset.current = value;
     }
 
+    /**
+     * Tells whether an activity belongs to the selected section.
+     *
+     * @param {Object} activity Activity.
+     * @param {String} sectionValue Section number, empty for all.
+     * @return {Boolean}
+     */
     function sectionMatches(activity, sectionValue) {
         return !sectionValue || String(activity.sectionnum || '') === String(sectionValue);
     }
 
+    /**
+     * Fills in the activity list of a row.
+     *
+     * @param {Element} row Table row.
+     * @param {Object} data Sections and activities of the course.
+     * @param {Boolean} preserveValue Whether to keep the current selection.
+     */
     function populateActivitySelect(row, data, preserveValue) {
         var activitySelect = row.querySelector('.exammanager-bulk-activity');
         var sectionSelect = row.querySelector('.exammanager-bulk-section');
@@ -111,6 +146,13 @@ define(['core/ajax', 'core/str'], function(Ajax, Str) {
         setSelectValue(activitySelect, targetSelect.value === 'activities' ? current : '');
     }
 
+    /**
+     * Fills in the section and activity lists of a row.
+     *
+     * @param {Element} row Table row.
+     * @param {Object} data Sections and activities of the course.
+     * @param {Boolean} preserveValues Whether to keep the current selections.
+     */
     function populateTargetSelects(row, data, preserveValues) {
         var sectionSelect = row.querySelector('.exammanager-bulk-section');
         var targetSelect = row.querySelector('.exammanager-bulk-target-type');
@@ -129,6 +171,12 @@ define(['core/ajax', 'core/str'], function(Ajax, Str) {
         populateActivitySelect(row, data, preserveValues);
     }
 
+    /**
+     * Disables the lists of a row and shows a message in them.
+     *
+     * @param {Element} row Table row.
+     * @param {String} label Message.
+     */
     function setTargetsLoading(row, label) {
         var sectionSelect = row.querySelector('.exammanager-bulk-section');
         var activitySelect = row.querySelector('.exammanager-bulk-activity');
@@ -188,6 +236,11 @@ define(['core/ajax', 'core/str'], function(Ajax, Str) {
         });
     }
 
+    /**
+     * Binds the events of a row.
+     *
+     * @param {Element} row Table row.
+     */
     function setupTargetRow(row) {
         var courseInput = row.querySelector('.exammanager-bulk-course');
         var targetSelect = row.querySelector('.exammanager-bulk-target-type');
@@ -227,17 +280,29 @@ define(['core/ajax', 'core/str'], function(Ajax, Str) {
         loadTargets(row, true);
     }
 
+    /**
+     * Shows only the fields of the restriction type selected in each row.
+     */
     function initRestrictionToggles() {
         document.querySelectorAll('[data-bulk-restriction-row]').forEach(function(row) {
             var kind = row.querySelector('.exammanager-bulk-restriction-kind');
             var show = row.querySelector('[data-bulk-show]');
             var toggles = Array.prototype.slice.call(row.querySelectorAll('.exammanager-bulk-set-toggle'));
 
+            /**
+             * Tells whether a restriction is enabled in the set.
+             *
+             * @param {String} key Restriction type.
+             * @return {Boolean}
+             */
             function isSetChildVisible(key) {
                 var toggle = row.querySelector('[data-bulk-set-toggle="' + key + '"]');
                 return toggle && toggle.value === '1';
             }
 
+            /**
+             * Shows the fields matching the restriction type of the row.
+             */
             function syncRestrictionRow() {
                 var value = kind ? kind.value : 'date';
                 row.querySelectorAll('[data-bulk-group]').forEach(function(group) {

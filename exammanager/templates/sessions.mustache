@@ -17,17 +17,40 @@
 {{!
     @template local_exammanager/sessions
 
-    Placeholder panel for the exam sessions page.
-
-    Classes required for JS: none.
-    Data attributes required for JS: none.
+    Exam sessions page: programmed exams grouped by session.
 
     Context variables required for this template:
-    * message string Panel text.
+    * nav, hero object Context of the page_header template.
+    * table object Context of the simple_table template.
 
     Example context (json):
-    {"message": "Exam sessions page included. Create and manage your sessions from this page."}
+    {
+        "nav": {
+            "items": [
+                {
+                    "url": "#",
+                    "label": "Dashboard",
+                    "active": true
+                }
+            ]
+        },
+        "hero": {
+            "title": "Dashboard",
+            "subtitle": "Overview",
+            "hasactions": false,
+            "actions": []
+        },
+        "table": {
+            "hasrows": false,
+            "headers": [],
+            "rows": [],
+            "emptymessage": "No conflict"
+        }
+    }
 }}
-<div class="local-exammanager-panel">
-    <p>{{message}}</p>
+<div class="local-exammanager-app">
+    {{> local_exammanager/page_header}}
+    <div class="local-exammanager-panel">
+        {{#table}}{{> local_exammanager/simple_table}}{{/table}}
+    </div>
 </div>

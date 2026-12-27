@@ -25,6 +25,7 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_exammanager\privacy;
 
 use core_privacy\local\metadata\collection;
@@ -35,16 +36,13 @@ use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Privacy provider for local_exammanager.
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\core_userlist_provider,
-        \core_privacy\local\request\plugin\provider {
-
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
      * Describes the personal data stored by the plugin.
      *
@@ -93,8 +91,11 @@ class provider implements
         if (!$userlist->get_context() instanceof \context_system) {
             return;
         }
-        $userlist->add_from_sql('usermodified',
-            "SELECT DISTINCT usermodified FROM {local_exammanager_codes} WHERE usermodified > 0", []);
+        $userlist->add_from_sql(
+            'usermodified',
+            "SELECT DISTINCT usermodified FROM {local_exammanager_codes} WHERE usermodified > 0",
+            []
+        );
     }
 
     /**
@@ -160,8 +161,12 @@ class provider implements
 
         foreach ($contextlist->get_contexts() as $context) {
             if ($context instanceof \context_system) {
-                $DB->set_field('local_exammanager_codes', 'usermodified', 0,
-                    ['usermodified' => (int)$contextlist->get_user()->id]);
+                $DB->set_field(
+                    'local_exammanager_codes',
+                    'usermodified',
+                    0,
+                    ['usermodified' => (int)$contextlist->get_user()->id]
+                );
             }
         }
     }

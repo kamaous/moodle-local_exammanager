@@ -38,16 +38,29 @@ define(['core/str'], function(Str) {
             var buttons = form.querySelectorAll('[data-needs-selection]');
             var strings = {count: '', confirm: ''};
 
+            /**
+             * Returns the selection checkboxes.
+             *
+             * @return {Array}
+             */
             function rowBoxes() {
                 return Array.prototype.slice.call(form.querySelectorAll('.exammanager-row-select'));
             }
 
+            /**
+             * Counts the selected rows.
+             *
+             * @return {Number}
+             */
             function selectedCount() {
                 return rowBoxes().filter(function(box) {
                     return box.checked;
                 }).length;
             }
 
+            /**
+             * Updates the counter, the buttons and the highlighted rows.
+             */
             function refresh() {
                 var boxes = rowBoxes();
                 var count = selectedCount();

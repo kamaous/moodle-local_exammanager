@@ -33,7 +33,6 @@ require_once($CFG->libdir . '/externallib.php');
  * Searches courses by shortname or fullname for the planning course picker.
  */
 class search_courses extends \external_api {
-
     /**
      * Describes the parameters for execute().
      *

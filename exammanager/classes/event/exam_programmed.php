@@ -21,9 +21,8 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-namespace local_exammanager\event;
 
-defined('MOODLE_INTERNAL') || die();
+namespace local_exammanager\event;
 
 /**
  * Logged each time the dates, duration, access code or SEB settings of a quiz are set
@@ -38,7 +37,6 @@ defined('MOODLE_INTERNAL') || die();
  * }
  */
 class exam_programmed extends \core\event\base {
-
     /**
      * Init method.
      */

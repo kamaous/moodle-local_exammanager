@@ -21,9 +21,8 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-namespace local_exammanager\event;
 
-defined('MOODLE_INTERNAL') || die();
+namespace local_exammanager\event;
 
 /**
  * Logged in the course context each time restrictions are added or removed.
@@ -35,7 +34,6 @@ defined('MOODLE_INTERNAL') || die();
  * }
  */
 class restrictions_updated extends \core\event\base {
-
     /**
      * Init method.
      */

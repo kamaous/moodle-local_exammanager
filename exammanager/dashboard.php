@@ -21,6 +21,7 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require('../../config.php');
 require_login();
 $context = context_system::instance();
@@ -35,7 +36,11 @@ $roomsused = (int)$DB->count_records_sql("SELECT COUNT(DISTINCT room) FROM {loca
 $teachersused = (int)$DB->count_records_sql("SELECT COUNT(DISTINCT teacher) FROM {local_exammanager_codes}");
 $todaystart = strtotime(date('Y-m-d 00:00:00'));
 $todayend = strtotime(date('Y-m-d 23:59:59'));
-$todaysexams = $DB->count_records_select('local_exammanager_codes', 'timeopen >= :s AND timeopen <= :e', ['s' => $todaystart, 'e' => $todayend]);
+$todaysexams = $DB->count_records_select(
+    'local_exammanager_codes',
+    'timeopen >= :s AND timeopen <= :e',
+    ['s' => $todaystart, 'e' => $todayend]
+);
 
 // Total number of questions across every quiz scheduled by the plugin.
 $totalquestions = (int)$DB->count_records_sql(
@@ -107,13 +112,7 @@ $avgdurationraw = $DB->get_field_sql(
 );
 $avgdurationseconds = (int)round((float)$avgdurationraw);
 $avgdurationminutes = (int)round($avgdurationseconds / 60);
-if ($avgdurationseconds <= 0) {
-    $avgdurationlabel = '-';
-} else if ($avgdurationseconds < 3600) {
-    $avgdurationlabel = $avgdurationminutes . ' min';
-} else {
-    $avgdurationlabel = intdiv($avgdurationseconds, 3600) . ' h ' . str_pad((string)intdiv($avgdurationseconds % 3600, 60), 2, '0', STR_PAD_LEFT) . ' min';
-}
+$avgdurationlabel = $avgdurationseconds > 0 ? format_time($avgdurationminutes * MINSECS) : '-';
 // Analytics chart: Moodle core chart API (no external JavaScript library).
 $chart = new \core\chart_bar();
 $chart->add_series(new \core\chart_series(
@@ -130,42 +129,43 @@ if (method_exists($chart, 'set_legend_options')) {
     $chart->set_legend_options(['display' => false]);
 }
 
-echo $OUTPUT->header();
-echo html_writer::start_div('local-exammanager-app');
-echo \local_exammanager\output\navbar::render('dashboard');
-echo $OUTPUT->render_from_template('local_exammanager/hero', [
-    'title' => get_string('pluginname', 'local_exammanager'),
-    'subtitle' => get_string('helptext', 'local_exammanager'),
-    'hasactions' => true,
-    'actions' => [
-        ['url' => (new moodle_url('/local/exammanager/index.php'))->out(false), 'label' => get_string('quickprogram', 'local_exammanager')],
-        ['url' => (new moodle_url('/local/exammanager/activities.php'))->out(false), 'label' => get_string('activitiesplanning', 'local_exammanager')],
-        ['url' => (new moodle_url('/local/exammanager/calendar.php'))->out(false), 'label' => get_string('viewcalendar', 'local_exammanager')],
-        ['url' => (new moodle_url('/local/exammanager/reports.php'))->out(false), 'label' => get_string('reports', 'local_exammanager')],
-    ],
-]);
-
 $metrics = [
-    [get_string('totlexams', 'local_exammanager'), $totlexams],
-    [get_string('roomsused', 'local_exammanager'), $roomsused],
-    [get_string('teachersused', 'local_exammanager'), $teachersused],
-    [get_string('todaysexams', 'local_exammanager'), $todaysexams],
-    [get_string('totalquestions', 'local_exammanager'), $totalquestions],
-    [get_string('enrolledstudents', 'local_exammanager'), $enrolledstudents],
-    [get_string('avgparticipants', 'local_exammanager'), $avgparticipants],
-    [get_string('avgcourseparticipation', 'local_exammanager'), $avgcourseratelabel],
-    [get_string('avgtestduration', 'local_exammanager'), $avgdurationlabel],
+    ['label' => get_string('totlexams', 'local_exammanager'), 'value' => (string)$totlexams],
+    ['label' => get_string('roomsused', 'local_exammanager'), 'value' => (string)$roomsused],
+    ['label' => get_string('teachersused', 'local_exammanager'), 'value' => (string)$teachersused],
+    ['label' => get_string('todaysexams', 'local_exammanager'), 'value' => (string)$todaysexams],
+    ['label' => get_string('totalquestions', 'local_exammanager'), 'value' => (string)$totalquestions],
+    ['label' => get_string('enrolledstudents', 'local_exammanager'), 'value' => (string)$enrolledstudents],
+    ['label' => get_string('avgparticipants', 'local_exammanager'), 'value' => (string)$avgparticipants],
+    ['label' => get_string('avgcourseparticipation', 'local_exammanager'), 'value' => (string)$avgcourseratelabel],
+    ['label' => get_string('avgtestduration', 'local_exammanager'), 'value' => (string)$avgdurationlabel],
 ];
-echo $OUTPUT->render_from_template('local_exammanager/metric_grid', [
-    'metrics' => array_map(function (array $metric): array {
-        return ['label' => $metric[0], 'value' => (string)$metric[1]];
-    }, $metrics),
+
+$actions = [];
+foreach (
+    [
+        'index.php' => 'quickprogram',
+        'activities.php' => 'activitiesplanning',
+        'calendar.php' => 'viewcalendar',
+        'reports.php' => 'reports',
+    ] as $script => $stringkey
+) {
+    $actions[] = [
+        'url' => (new moodle_url('/local/exammanager/' . $script))->out(false),
+        'label' => get_string($stringkey, 'local_exammanager'),
+    ];
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_exammanager/dashboard', [
+    'nav' => \local_exammanager\output\navbar::export('dashboard'),
+    'hero' => [
+        'title' => get_string('pluginname', 'local_exammanager'),
+        'subtitle' => get_string('helptext', 'local_exammanager'),
+        'hasactions' => true,
+        'actions' => $actions,
+    ],
+    'metrics' => $metrics,
+    'chart' => $OUTPUT->render($chart),
 ]);
-
-echo html_writer::start_div('local-exammanager-panel');
-echo html_writer::tag('h3', s(get_string('analyticschart', 'local_exammanager')), ['class' => 'local-exammanager-sectiontitle']);
-echo $OUTPUT->render($chart);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
 echo $OUTPUT->footer();

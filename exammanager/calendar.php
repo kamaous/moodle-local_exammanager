@@ -21,6 +21,7 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require('../../config.php');
 require_login();
 $context = context_system::instance();
@@ -53,14 +54,14 @@ $locale = substr(current_language(), 0, 2);
 $PAGE->requires->js_call_amd('local_exammanager/exam_calendar', 'init', [$calendarelementid, $events, $locale]);
 
 echo $OUTPUT->header();
-echo html_writer::start_div('local-exammanager-app');
-echo \local_exammanager\output\navbar::render('calendar');
-echo $OUTPUT->render_from_template('local_exammanager/hero', [
-    'title' => get_string('calendarview', 'local_exammanager'),
-    'subtitle' => get_string('calendar_hero_subtitle', 'local_exammanager'),
-]);
-echo $OUTPUT->render_from_template('local_exammanager/calendar_panel', [
+echo $OUTPUT->render_from_template('local_exammanager/calendar', [
+    'nav' => \local_exammanager\output\navbar::export('calendar'),
+    'hero' => [
+        'title' => get_string('calendarview', 'local_exammanager'),
+        'subtitle' => get_string('calendar_hero_subtitle', 'local_exammanager'),
+        'hasactions' => false,
+        'actions' => [],
+    ],
     'elementid' => $calendarelementid,
 ]);
-echo html_writer::end_div();
 echo $OUTPUT->footer();

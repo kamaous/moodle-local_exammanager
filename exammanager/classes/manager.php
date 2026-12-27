@@ -21,6 +21,7 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_exammanager;
 
 defined('MOODLE_INTERNAL') || die();
@@ -28,10 +29,15 @@ defined('MOODLE_INTERNAL') || die();
 require_once($GLOBALS['CFG']->dirroot . '/course/modlib.php');
 require_once($GLOBALS['CFG']->dirroot . '/course/lib.php');
 
+/**
+ * Programs quizzes from planning rows.
+ */
 class manager {
-
     /**
      * Automatically makes the programmed quiz/test activity visible.
+     *
+     * @param \stdClass $course Course record.
+     * @param \stdClass $cm Course module record.
      */
     private static function reveal_quiz_activity(\stdClass $course, \stdClass $cm): void {
         global $DB;
@@ -66,6 +72,9 @@ class manager {
 
     /**
      * Automatically makes the section containing the programmed quiz visible.
+     *
+     * @param \stdClass $course Course record.
+     * @param \stdClass $cm Course module record.
      */
     private static function reveal_quiz_section(\stdClass $course, \stdClass $cm): void {
         global $DB;
@@ -110,7 +119,12 @@ class manager {
     }
 
     /**
-     * Retourne le code SEB courant et le record de configuration si disponible.
+     * Returns the current SEB settings record and exit code, when available.
+     *
+     * @param \moodle_database $DB Moodle database.
+     * @param \stdClass $quiz Quiz record.
+     * @param \stdClass $cm Course module record.
+     * @return array
      */
     private static function get_current_seb_state(\moodle_database $DB, \stdClass $quiz, \stdClass $cm): array {
         $mgr = $DB->get_manager();
@@ -150,9 +164,21 @@ class manager {
     }
 
     /**
-     * Applique l'action SEB sur la table quizaccess_seb_quizsettings si disponible.
+     * Applies the SEB action to the quiz.
+     *
+     * @param \moodle_database $DB Moodle database.
+     * @param \stdClass $quiz Quiz record.
+     * @param \stdClass $cm Course module record.
+     * @param string $sebaction SEB action: keep, generate or disable.
+     * @param string $sebcode SEB exit code.
      */
-    private static function apply_seb_action(\moodle_database $DB, \stdClass $quiz, \stdClass $cm, string $sebaction, string $sebcode): void {
+    private static function apply_seb_action(
+        \moodle_database $DB,
+        \stdClass $quiz,
+        \stdClass $cm,
+        string $sebaction,
+        string $sebcode
+    ): void {
         if ($sebaction === 'keep') {
             return;
         }
@@ -170,6 +196,11 @@ class manager {
 
     /**
      * SEB update through \quizaccess_seb\seb_quiz_settings (same behaviour as the quiz settings form).
+     *
+     * @param \stdClass $quiz Quiz record.
+     * @param \stdClass $cm Course module record.
+     * @param string $sebaction SEB action: keep, generate or disable.
+     * @param string $sebcode SEB exit code.
      */
     private static function apply_seb_action_with_api(\stdClass $quiz, \stdClass $cm, string $sebaction, string $sebcode): void {
         $provider = '\quizaccess_seb\settings_provider';
@@ -205,8 +236,20 @@ class manager {
 
     /**
      * Fallback for sites without the SEB persistent API: direct table update, then cache purge.
+     *
+     * @param \moodle_database $DB Moodle database.
+     * @param \stdClass $quiz Quiz record.
+     * @param \stdClass $cm Course module record.
+     * @param string $sebaction SEB action: keep, generate or disable.
+     * @param string $sebcode SEB exit code.
      */
-    private static function apply_seb_action_legacy(\moodle_database $DB, \stdClass $quiz, \stdClass $cm, string $sebaction, string $sebcode): void {
+    private static function apply_seb_action_legacy(
+        \moodle_database $DB,
+        \stdClass $quiz,
+        \stdClass $cm,
+        string $sebaction,
+        string $sebcode
+    ): void {
         [$existingseb, , $cols] = self::get_current_seb_state($DB, $quiz, $cm);
         if (empty($cols) || $sebaction === 'keep') {
             return;
@@ -262,21 +305,28 @@ class manager {
         }
     }
 
+    /**
+     * Programs one exam: dates, duration, access code and Safe Exam Browser settings of the quiz.
+     *
+     * @param array $row Planning row.
+     * @param array $usedcodes Codes already used (updated).
+     * @return array
+     */
     public static function program_row(array $row, array &$usedcodes): array {
         global $DB, $USER, $CFG;
 
         $tx = null;
         try {
-            $course_shortname = trim((string)($row['course_shortname'] ?? ''));
-            $quiz_name = trim((string)($row['quiz_name'] ?? ''));
+            $courseshortname = trim((string)($row['course_shortname'] ?? ''));
+            $quizname = trim((string)($row['quiz_name'] ?? ''));
             $selectedquizid = !empty($row['selected_quizid']) ? (int)$row['selected_quizid'] : 0;
 
-            if ($course_shortname === '' || ($quiz_name === '' && $selectedquizid <= 0)) {
+            if ($courseshortname === '' || ($quizname === '' && $selectedquizid <= 0)) {
                 return [
                     'status' => 'ERROR',
                     'message' => get_string('coursequizempty', 'local_exammanager'),
                     'access_code' => '',
-                    'seb_exit_code' => ''
+                    'seb_exit_code' => '',
                 ];
             }
 
@@ -284,15 +334,15 @@ class manager {
                 "SELECT *
                    FROM {course}
                   WHERE LOWER(TRIM(shortname)) = LOWER(TRIM(?))",
-                [$course_shortname]
+                [$courseshortname]
             );
 
             if (!$course) {
                 return [
                     'status' => 'ERROR',
-                    'message' => get_string('coursenotfoundwithname', 'local_exammanager', $course_shortname),
+                    'message' => get_string('coursenotfoundwithname', 'local_exammanager', $courseshortname),
                     'access_code' => '',
-                    'seb_exit_code' => ''
+                    'seb_exit_code' => '',
                 ];
             }
 
@@ -315,7 +365,7 @@ class manager {
                         'status' => 'ERROR',
                         'message' => get_string('selectedquiznotfoundforcourse', 'local_exammanager'),
                         'access_code' => '',
-                        'seb_exit_code' => ''
+                        'seb_exit_code' => '',
                     ];
                 }
             } else {
@@ -329,20 +379,20 @@ class manager {
                             AND cm.deletioninprogress = 0
                       WHERE q.course = ?
                         AND LOWER(TRIM(q.name)) = LOWER(TRIM(?))",
-                    [$course->id, $quiz_name]
+                    [$course->id, $quizname]
                 );
 
                 if (!$quizzes) {
                     return [
                         'status' => 'ERROR',
-                        'message' => get_string('quiznotfoundwithname', 'local_exammanager', $quiz_name),
+                        'message' => get_string('quiznotfoundwithname', 'local_exammanager', $quizname),
                         'access_code' => '',
-                        'seb_exit_code' => ''
+                        'seb_exit_code' => '',
                     ];
                 }
 
                 $quizzes = array_values($quizzes);
-                usort($quizzes, function($a, $b) {
+                usort($quizzes, function ($a, $b) {
                     return (int)$b->id <=> (int)$a->id;
                 });
                 $quiz = $quizzes[0];
@@ -410,7 +460,7 @@ class manager {
                     'status' => 'ERROR',
                     'message' => get_string('validation_durationinvalid', 'local_exammanager'),
                     'access_code' => '',
-                    'seb_exit_code' => ''
+                    'seb_exit_code' => '',
                 ];
             }
             $timelimit = ($timelimitminutes === null) ? (int)$quiz->timelimit : $timelimitminutes * 60;
@@ -515,21 +565,21 @@ class manager {
             }
 
             return [
-                'status' => 'PROGRAMMÉ',
+                'status' => 'PROGRAMMED',
                 'message' => $message,
                 'access_code' => $access,
                 'seb_exit_code' => $seb,
                 'quiz_name' => $quiz->name,
-                'selected_quizid' => (int)$quiz->id
+                'selected_quizid' => (int)$quiz->id,
             ];
-
         } catch (\Throwable $e) {
             if ($tx !== null && !$tx->is_disposed()) {
                 try {
                     // Rolls back the quiz, codes and SEB changes of this row (rethrows $e).
                     $tx->rollback($e);
-                } catch (\Throwable $ignored) {
+                } catch (\Throwable $rethrown) {
                     // Expected: rollback() rethrows the original exception.
+                    $tx = null;
                 }
             }
             debugging('ExamManager programming error: ' . $e->getMessage(), DEBUG_DEVELOPER);
@@ -537,7 +587,7 @@ class manager {
                 'status' => 'ERROR',
                 'message' => get_string('programmingerrormsg', 'local_exammanager'),
                 'access_code' => '',
-                'seb_exit_code' => ''
+                'seb_exit_code' => '',
             ];
         }
     }

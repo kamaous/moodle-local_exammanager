@@ -25,6 +25,11 @@ define(['core/str'], function(Str) {
 
     var strings = {};
 
+    /**
+     * Loads the strings used by this module.
+     *
+     * @return {Promise}
+     */
     function loadStrings() {
         return Str.get_strings([
             {key: 'shortnamenotfound', component: 'local_exammanager'},
@@ -48,6 +53,12 @@ define(['core/str'], function(Str) {
         });
     }
 
+    /**
+     * Tells whether the value of a datetime-local field is a valid date.
+     *
+     * @param {String} value Field value.
+     * @return {Boolean}
+     */
     function isValidDateTimeLocal(value) {
         if (!value) {
             return false;
@@ -55,6 +66,12 @@ define(['core/str'], function(Str) {
         return !Number.isNaN(new Date(value).getTime());
     }
 
+    /**
+     * Checks a row and shows its errors.
+     *
+     * @param {Element} row Table row.
+     * @return {Array}
+     */
     function validateRow(row) {
         var errors = [];
         var courseValid = row.dataset.courseValid || 'missing';
@@ -63,7 +80,6 @@ define(['core/str'], function(Str) {
         var closeInput = row.querySelector('.exammanager-close-input');
         var durationInput = row.querySelector('.exammanager-duration-input');
         var quizSelect = row.querySelector('.exammanager-quiz-select');
-        var statusText = row.querySelector('.exammanager-status-text');
         var messageText = row.querySelector('.exammanager-message-text');
         var inlineErrors = row.querySelector('.exammanager-inline-errors');
 
@@ -95,13 +111,15 @@ define(['core/str'], function(Str) {
 
         row.classList.toggle('table-danger', errors.length > 0);
         if (inlineErrors) {
-            inlineErrors.innerHTML = errors.map(function(error) {
-                return '<div>' + error + '</div>';
-            }).join('');
+            inlineErrors.textContent = '';
+            errors.forEach(function(error) {
+                var line = document.createElement('div');
+                line.textContent = error;
+                inlineErrors.appendChild(line);
+            });
         }
 
-        if (statusText && messageText && errors.length > 0) {
-            statusText.textContent = 'ERROR';
+        if (messageText && errors.length > 0) {
             messageText.textContent = strings.correctionneeded;
         }
 
@@ -117,6 +135,9 @@ define(['core/str'], function(Str) {
             }
 
             loadStrings().then(function() {
+                /**
+                 * Checks every row and enables the programming button when there is no error.
+                 */
                 function validateAllRows() {
                     var rows = form.querySelectorAll('.exammanager-preview-row');
                     var totalErrors = 0;

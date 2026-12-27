@@ -21,6 +21,7 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require('../../config.php');
 require_login();
 $context = context_system::instance();
@@ -30,8 +31,22 @@ $PAGE->set_url(new moodle_url('/local/exammanager/reports.php'));
 $PAGE->set_title(get_string('reports', 'local_exammanager'));
 $PAGE->set_heading(get_string('pluginname', 'local_exammanager'));
 global $DB, $OUTPUT;
-$roomconflicts = $DB->get_records_sql("SELECT room, timeopen, timeclose, COUNT(*) AS total FROM {local_exammanager_codes} WHERE room <> '' GROUP BY room, timeopen, timeclose HAVING COUNT(*) > 1 ORDER BY timeopen ASC");
-$teacherconflicts = $DB->get_records_sql("SELECT teacher, timeopen, timeclose, COUNT(*) AS total FROM {local_exammanager_codes} WHERE teacher <> '' GROUP BY teacher, timeopen, timeclose HAVING COUNT(*) > 1 ORDER BY timeopen ASC");
+$roomconflicts = $DB->get_records_sql(
+    "SELECT room, timeopen, timeclose, COUNT(*) AS total
+       FROM {local_exammanager_codes}
+      WHERE room <> ''
+   GROUP BY room, timeopen, timeclose
+     HAVING COUNT(*) > 1
+   ORDER BY timeopen ASC"
+);
+$teacherconflicts = $DB->get_records_sql(
+    "SELECT teacher, timeopen, timeclose, COUNT(*) AS total
+       FROM {local_exammanager_codes}
+      WHERE teacher <> ''
+   GROUP BY teacher, timeopen, timeclose
+     HAVING COUNT(*) > 1
+   ORDER BY timeopen ASC"
+);
 
 // Build the simple_table context for one conflict record set; the template
 // HTML-escapes every cell itself, so values here must stay unescaped.
@@ -60,17 +75,17 @@ $buildconflicttable = function (array $records, string $labelfield, string $empt
 };
 
 echo $OUTPUT->header();
-echo html_writer::start_div('local-exammanager-app');
-echo \local_exammanager\output\navbar::render('reports');
-echo $OUTPUT->render_from_template('local_exammanager/hero', [
-    'title' => get_string('reports', 'local_exammanager'),
-    'subtitle' => get_string('reports_hero_subtitle', 'local_exammanager'),
-]);
-echo $OUTPUT->render_from_template('local_exammanager/reports', [
+echo $OUTPUT->render_from_template('local_exammanager/reports_page', [
+    'nav' => \local_exammanager\output\navbar::export('reports'),
+    'hero' => [
+        'title' => get_string('reports', 'local_exammanager'),
+        'subtitle' => get_string('reports_hero_subtitle', 'local_exammanager'),
+        'hasactions' => false,
+        'actions' => [],
+    ],
     'roomstitle' => get_string('conflictrooms', 'local_exammanager'),
     'teacherstitle' => get_string('conflictteachers', 'local_exammanager'),
     'rooms' => $buildconflicttable($roomconflicts, 'room', get_string('noroomconflict', 'local_exammanager')),
     'teachers' => $buildconflicttable($teacherconflicts, 'teacher', get_string('noteacherconflict', 'local_exammanager')),
 ]);
-echo html_writer::end_div();
 echo $OUTPUT->footer();

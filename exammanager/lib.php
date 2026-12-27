@@ -21,8 +21,12 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-defined('MOODLE_INTERNAL') || die();
 
+/**
+ * Adds the plugin to the navigation for the users allowed to manage exams.
+ *
+ * @param global_navigation $navigation Global navigation.
+ */
 function local_exammanager_extend_navigation(global_navigation $navigation) {
     if (!isloggedin()) {
         return;

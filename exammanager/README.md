@@ -6,7 +6,7 @@ duration, access code and Safe Exam Browser exit code of dozens of quizzes
 in one click.
 
 - **Component**: `local_exammanager`
-- **Compatibility**: Moodle 3.9+ (developed and tested up to Moodle 5.0)
+- **Compatibility**: Moodle 3.9+ (tested on Moodle 5.2)
 - **Type**: local plugin — installs into `local/exammanager`
 - **Licence**: GPL v3 or later (see `LICENSE`)
 
@@ -67,13 +67,14 @@ validation before anything is written to the database.
   manual entry mode ("Add a row" / "Delete") that needs no file, with row
   duplication and operations on the selected rows (same date, display,
   duplicate, delete).
-- **Calendar**: an interactive FullCalendar view (library shipped with the plugin) of every scheduled exam,
-  with room and supervisor conflict detection.
+- **Calendar**: an interactive calendar of every scheduled exam, with room and
+  supervisor conflict detection (FullCalendar library, shipped with the plugin).
 - **History**: a filterable, paginated history of every scheduled exam
   (statuses: scheduled, running, finished, hidden, error), with CSV export.
   Access codes and SEB exit codes are never shown in this view.
 - **Reports**: room and supervisor scheduling conflicts.
-- **Sessions**: exam session records.
+- **Sessions**: number of programmed exams, first opening and last closing of
+  each exam session (from the `session` column of the planning file).
 
 ### Quick access
 A "Soft manager" link is added to Moodle's primary navigation bar, visible
@@ -91,9 +92,9 @@ and administrators by default).
 
 ## Planning file format
 
-Required columns: `open_time`, `close_time`, `time_limit` (minutes).
+Required columns: `course_shortname`, `quiz_name`, `open_time`, `close_time`.
 
-Optional columns: `course_shortname`, `quiz_name`, `teacher`, `room`,
+Optional columns: `time_limit` (minutes), `teacher`, `room`,
 `session`, `access_code_action`, `seb_action` (`keep` / `generate` /
 `disable`), `generate_access_code`, `generate_seb_exit_code`,
 `force_new_codes`.
@@ -106,10 +107,13 @@ Excel date values.
 The plugin records its scheduling operations in the `local_exammanager_codes`
 table (one row per quiz: course, quiz, room, supervisor, dates, codes) and
 only ever modifies the quiz fields it is explicitly asked to program (dates,
-duration, password, Safe Exam Browser settings). It implements Moodle's
-Privacy API as a null provider: it does not store, export or process any
-personal data tied to an identifiable Moodle user account. See
-`classes/privacy/provider.php`.
+duration, password, Safe Exam Browser settings) and the visibility of the quiz
+and its section.
+
+Privacy API: the plugin stores the id of the user who last programmed each exam
+and the supervisor name typed in the planning file. Both are described in
+`classes/privacy/provider.php`, which also handles the export and the deletion
+of the data linked to a Moodle user. No data is sent to an external service.
 
 ## Support
 

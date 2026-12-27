@@ -21,6 +21,7 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require('../../config.php');
 require_login();
 $context = context_system::instance();
@@ -29,11 +30,44 @@ $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/exammanager/sessions.php'));
 $PAGE->set_title(get_string('sessions', 'local_exammanager'));
 $PAGE->set_heading(get_string('pluginname', 'local_exammanager'));
+
+// Programmed exams, grouped by the session given in the planning.
+$sessions = $DB->get_records_sql(
+    "SELECT sessionname, COUNT(*) AS total, MIN(timeopen) AS firstopen, MAX(timeclose) AS lastclose
+       FROM {local_exammanager_codes}
+      WHERE sessionname <> ''
+   GROUP BY sessionname
+   ORDER BY MIN(timeopen) ASC"
+);
+$rows = [];
+foreach ($sessions as $session) {
+    $rows[] = ['cells' => [
+        $session->sessionname,
+        (string)$session->total,
+        userdate($session->firstopen, '%Y-%m-%d %H:%M'),
+        userdate($session->lastclose, '%Y-%m-%d %H:%M'),
+    ]];
+}
+
 echo $OUTPUT->header();
-echo html_writer::start_div('local-exammanager-app');
-echo \local_exammanager\output\navbar::render('sessions');
 echo $OUTPUT->render_from_template('local_exammanager/sessions', [
-    'message' => get_string('sessions_placeholder', 'local_exammanager'),
+    'nav' => \local_exammanager\output\navbar::export('sessions'),
+    'hero' => [
+        'title' => get_string('sessiontitle', 'local_exammanager'),
+        'subtitle' => get_string('sessions_hero_subtitle', 'local_exammanager'),
+        'hasactions' => false,
+        'actions' => [],
+    ],
+    'table' => [
+        'hasrows' => !empty($rows),
+        'headers' => [
+            get_string('sessionlabel', 'local_exammanager'),
+            get_string('totlexams', 'local_exammanager'),
+            get_string('sessionfirstopen', 'local_exammanager'),
+            get_string('sessionlastclose', 'local_exammanager'),
+        ],
+        'rows' => $rows,
+        'emptymessage' => get_string('nosessions', 'local_exammanager'),
+    ],
 ]);
-echo html_writer::end_div();
 echo $OUTPUT->footer();

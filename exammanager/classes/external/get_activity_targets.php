@@ -34,7 +34,6 @@ require_once($CFG->libdir . '/externallib.php');
  * shortname, for the bulk activity restriction planner.
  */
 class get_activity_targets extends \external_api {
-
     /**
      * Describes the parameters for execute().
      *

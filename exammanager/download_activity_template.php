@@ -21,6 +21,7 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require('../../config.php');
 require_login();
 require_sesskey();
@@ -74,11 +75,11 @@ $example = [
         'INFO101',
         'activities',
         '3',
-        'Quiz séquence 1',
+        'Quiz 1',
         'grade',
         '',
         '',
-        'Quiz diagnostic',
+        'Diagnostic quiz',
         '50',
         '',
         '',
@@ -93,12 +94,12 @@ $example = [
     [
         'INFO101',
         'sections',
-        'Fonctions et formules',
+        'Functions and formulas',
         '',
         'set',
         'from',
         '2026-09-15 08:00',
-        'Quiz diagnostic',
+        'Diagnostic quiz',
         '50',
         '',
         'sf_department',
@@ -114,7 +115,7 @@ $example = [
         'INFO101',
         'activities',
         '3',
-        'Quiz séquence 1',
+        'Quiz 1',
         'remove',
         '',
         '',
@@ -139,7 +140,7 @@ foreach (glob($base . '/*') as $tmpfile) {
     }
 }
 
-$file = $base . '/modele_restrictions_activites.xlsx';
+$file = $base . '/activity_restrictions_template.xlsx';
 \local_exammanager\xlsx_writer::write($headers, $example, $file, 'Restrictions');
 
 header('X-Content-Type-Options: nosniff');
@@ -147,7 +148,7 @@ header('Cache-Control: private, no-store, no-cache, must-revalidate');
 header('Pragma: no-cache');
 header('Expires: 0');
 header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-header('Content-Disposition: attachment; filename="modele_restrictions_activites.xlsx"');
+header('Content-Disposition: attachment; filename="activity_restrictions_template.xlsx"');
 header('Content-Length: ' . filesize($file));
 
 readfile($file);

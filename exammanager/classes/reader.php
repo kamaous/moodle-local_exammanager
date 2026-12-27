@@ -21,15 +21,22 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_exammanager;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Reads planning files (CSV, XLS, XLSX).
+ */
 class reader {
-
     /** Columns holding a date and time (exam planning and activity restrictions). */
     const DATE_COLUMNS = ['open_time', 'close_time', 'date_time', 'date', 'date_restriction'];
 
+    /**
+     * Reads the rows of a CSV or Excel planning file.
+     *
+     * @param string $filepath Path of the file to write.
+     * @return array
+     */
     public static function read_rows(string $filepath): array {
 
         global $CFG;
@@ -41,20 +48,19 @@ class reader {
            CSV
         ====================== */
         if ($ext === 'csv') {
-
             $fh = fopen($filepath, 'r');
 
             if (!$fh) {
-                throw new \moodle_exception(get_string('cannotreadcsv', 'local_exammanager'));
+                throw new \moodle_exception('cannotreadcsv', 'local_exammanager');
             }
 
             $header = fgetcsv($fh, 0, ';');
 
             if ($header === false || empty($header)) {
-                throw new \moodle_exception(get_string('csvemptyorinvalidheaders', 'local_exammanager'));
+                throw new \moodle_exception('csvemptyorinvalidheaders', 'local_exammanager');
             }
 
-            $header = array_map(function($value) {
+            $header = array_map(function ($value) {
                 $value = trim((string)$value);
                 $value = preg_replace('/^\xEF\xBB\xBF/u', '', $value);
                 return $value;
@@ -63,26 +69,25 @@ class reader {
             // Columns without a title (often left by Excel after the data) are ignored.
             $titles = array_filter($header, 'strlen');
             if (empty($titles) || count($titles) !== count(array_unique($titles))) {
-                throw new \moodle_exception(get_string('csvduplicatecolumns', 'local_exammanager'));
+                throw new \moodle_exception('csvduplicatecolumns', 'local_exammanager');
             }
 
             while (($data = fgetcsv($fh, 0, ';')) !== false) {
-
                 if (count(array_filter($data)) === 0) {
                     continue;
                 }
 
                 if (count($data) !== count($header)) {
-                    throw new \moodle_exception(get_string('csvinconsistentcolumns', 'local_exammanager'));
+                    throw new \moodle_exception('csvinconsistentcolumns', 'local_exammanager');
                 }
 
                 $combined = array_combine($header, $data);
                 if ($combined === false) {
-                    throw new \moodle_exception(get_string('csvcannotmapcolumns', 'local_exammanager'));
+                    throw new \moodle_exception('csvcannotmapcolumns', 'local_exammanager');
                 }
 
                 unset($combined['']);
-                $rows[] = array_map(function($value) {
+                $rows[] = array_map(function ($value) {
                     return trim((string)$value);
                 }, $combined);
             }
@@ -95,19 +100,16 @@ class reader {
            XLSX / XLS
         ====================== */
         if ($ext === 'xlsx' || $ext === 'xls') {
-
             // Load PhpSpreadsheet if available.
             if (file_exists($CFG->dirroot . '/lib/phpspreadsheet/vendor/autoload.php')) {
                 require_once($CFG->dirroot . '/lib/phpspreadsheet/vendor/autoload.php');
-            } elseif (file_exists($CFG->dirroot . '/vendor/autoload.php')) {
+            } else if (file_exists($CFG->dirroot . '/vendor/autoload.php')) {
                 require_once($CFG->dirroot . '/vendor/autoload.php');
             }
 
             // Check availability.
             if (!class_exists('\PhpOffice\PhpSpreadsheet\IOFactory')) {
-                throw new \moodle_exception(
-                    get_string('phpspreadsheetmissing', 'local_exammanager')
-                );
+                throw new \moodle_exception('phpspreadsheetmissing', 'local_exammanager');
             }
 
             try {
@@ -123,21 +125,20 @@ class reader {
                 $is1904 = (int)$calendar === 1904;
 
                 if (empty($data)) {
-                    throw new \moodle_exception(get_string('excelfileempty', 'local_exammanager'));
+                    throw new \moodle_exception('excelfileempty', 'local_exammanager');
                 }
 
-                $header = array_map(function($value) {
+                $header = array_map(function ($value) {
                     return trim((string)$value);
                 }, $data[0]);
 
                 // Columns without a title (often left by Excel after the data) are ignored.
                 $header = array_filter($header, 'strlen');
                 if (empty($header) || count($header) !== count(array_unique($header))) {
-                    throw new \moodle_exception(get_string('excelinvalidheaders', 'local_exammanager'));
+                    throw new \moodle_exception('excelinvalidheaders', 'local_exammanager');
                 }
 
                 for ($i = 1; $i < count($data); $i++) {
-
                     $row = $data[$i];
 
                     if (count(array_filter($row)) === 0) {
@@ -164,16 +165,15 @@ class reader {
                 }
 
                 return $rows;
-
             } catch (\Throwable $e) {
                 debugging('ExamManager Excel read error: ' . $e->getMessage(), DEBUG_DEVELOPER);
-                throw new \moodle_exception(get_string('excelreaderror', 'local_exammanager'));
+                throw new \moodle_exception('excelreaderror', 'local_exammanager');
             }
         }
 
         /* ======================
            OTHER FORMAT
         ====================== */
-        throw new \moodle_exception(get_string('unsupportedformat', 'local_exammanager', $ext));
+        throw new \moodle_exception('unsupportedformat', 'local_exammanager', '', $ext);
     }
 }

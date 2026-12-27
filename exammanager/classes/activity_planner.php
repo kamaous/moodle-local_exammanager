@@ -21,14 +21,23 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_exammanager;
 
 defined('MOODLE_INTERNAL') || die();
 
 require_once($GLOBALS['CFG']->dirroot . '/course/lib.php');
 
+/**
+ * Bulk planning of access restrictions on activities and sections.
+ */
 class activity_planner {
-
+    /**
+     * Finds a course by its shortname (case and surrounding spaces ignored).
+     *
+     * @param string $shortname Course shortname.
+     * @return \stdClass|null
+     */
     public static function get_course_by_shortname(string $shortname): ?\stdClass {
         global $DB;
 
@@ -46,6 +55,12 @@ class activity_planner {
         ) ?: null;
     }
 
+    /**
+     * Lists the activities of a course, ordered by section then by name.
+     *
+     * @param \stdClass $course Course record.
+     * @return array
+     */
     public static function get_course_activities(\stdClass $course): array {
         global $DB;
 
@@ -64,7 +79,7 @@ class activity_planner {
 
             $activities[] = [
                 'id' => (int)$cm->id,
-                'name' => format_string($cm->name),
+                'name' => format_string($cm->name, true, ['escape' => false]),
                 'modname' => (string)$cm->modname,
                 'sectionnum' => $sectionnum,
                 'sectionlabel' => self::get_section_label($course, $sectionnum, $sectioninfo),
@@ -74,7 +89,7 @@ class activity_planner {
             ];
         }
 
-        usort($activities, function(array $a, array $b): int {
+        usort($activities, function (array $a, array $b): int {
             if ($a['sectionnum'] !== $b['sectionnum']) {
                 return $a['sectionnum'] <=> $b['sectionnum'];
             }
@@ -90,11 +105,22 @@ class activity_planner {
         return $activities;
     }
 
+    /**
+     * Lists the sections of a course that contain at least one activity (and the general section).
+     *
+     * @param \stdClass $course Course record.
+     * @return array
+     */
     public static function get_course_sections(\stdClass $course): array {
         global $DB;
 
         $modinfo = get_fast_modinfo($course);
-        $sectionrecords = $DB->get_records('course_sections', ['course' => (int)$course->id], '', 'id, section, availability, visible');
+        $sectionrecords = $DB->get_records(
+            'course_sections',
+            ['course' => (int)$course->id],
+            '',
+            'id, section, availability, visible'
+        );
         $activitycounts = [];
 
         foreach ($modinfo->get_cms() as $cm) {
@@ -129,13 +155,21 @@ class activity_planner {
             ];
         }
 
-        usort($sections, function(array $a, array $b): int {
+        usort($sections, function (array $a, array $b): int {
             return $a['sectionnum'] <=> $b['sectionnum'];
         });
 
         return $sections;
     }
 
+    /**
+     * Builds the label of a section, or of a tile for the "tiles" course format.
+     *
+     * @param \stdClass $course Course record.
+     * @param int $sectionnum Section number.
+     * @param mixed $sectioninfo Section information (section_info) or null.
+     * @return string
+     */
     private static function get_section_label(\stdClass $course, int $sectionnum, $sectioninfo): string {
         if ($sectionnum === 0) {
             return get_string('generalsectionlabel', 'local_exammanager');
@@ -148,23 +182,31 @@ class activity_planner {
 
         if (function_exists('get_section_name')) {
             try {
-                $sectionname = trim((string)get_section_name($course, $sectioninfo ?: $sectionnum));
+                $sectionname = trim(\core_text::entities_to_utf8(
+                    (string)get_section_name($course, $sectioninfo ?: $sectionnum)
+                ));
             } catch (\Throwable $e) {
                 $sectionname = '';
             }
         }
 
         if ($sectionname === '' && $sectioninfo && !empty($sectioninfo->name)) {
-            $sectionname = trim((string)$sectioninfo->name);
+            $sectionname = trim(format_string($sectioninfo->name, true, ['escape' => false]));
         }
 
         if ($sectionname === '' || $sectionname === (string)$sectionnum || strcasecmp($sectionname, $base) === 0) {
             return $base;
         }
 
-        return $base . ' - ' . format_string($sectionname);
+        return $base . ' - ' . $sectionname;
     }
 
+    /**
+     * Lists the grade items of a course.
+     *
+     * @param int $courseid Course id.
+     * @return array
+     */
     public static function get_grade_items(int $courseid): array {
         global $DB;
 
@@ -180,13 +222,13 @@ class activity_planner {
         $options = [];
         foreach ($items as $item) {
             if ((string)$item->itemtype === 'course') {
-                $label = get_string('course') . ' - total';
+                $label = get_string('coursetotallabel', 'local_exammanager');
             } else if (trim((string)$item->itemname) !== '') {
-                $label = format_string($item->itemname);
+                $label = format_string($item->itemname, true, ['escape' => false]);
             } else {
                 $label = trim((string)$item->itemmodule) !== ''
                     ? ucfirst((string)$item->itemmodule) . ' #' . (int)$item->iteminstance
-                    : 'Grade item #' . (int)$item->id;
+                    : get_string('gradeitemnumber', 'local_exammanager', (int)$item->id);
             }
 
             $options[] = [
@@ -199,6 +241,11 @@ class activity_planner {
         return $options;
     }
 
+    /**
+     * Lists the standard and custom user profile fields usable in a restriction.
+     *
+     * @return array
+     */
     public static function get_profile_fields(): array {
         global $DB;
 
@@ -227,7 +274,7 @@ class activity_planner {
 
             $options[] = [
                 'value' => 'sf_' . $field,
-                'label' => function_exists('get_user_field_name') ? get_user_field_name($field) : ucfirst($field),
+                'label' => get_string($field === 'lang' ? 'language' : $field),
             ];
         }
 
@@ -249,7 +296,7 @@ class activity_planner {
 
                 $options[] = [
                     'value' => 'cf_' . $shortname,
-                    'label' => format_string($field->name) . ' (' . $shortname . ')',
+                    'label' => format_string($field->name, true, ['escape' => false]) . ' (' . $shortname . ')',
                 ];
             }
         }
@@ -257,6 +304,12 @@ class activity_planner {
         return $options;
     }
 
+    /**
+     * Builds the availability condition described by the submitted form values.
+     *
+     * @param array $data Submitted values.
+     * @return array
+     */
     public static function build_restriction_from_form(array $data): array {
         $kind = self::scalar($data, 'restrictionkind');
         if ($kind === 'remove') {
@@ -292,6 +345,15 @@ class activity_planner {
         return [self::make_nested_tree($children, $operator), ''];
     }
 
+    /**
+     * Adds a restriction to activities, or removes all their restrictions.
+     *
+     * @param \stdClass $course Course record.
+     * @param array $cmids Course module ids.
+     * @param \stdClass $restriction Availability condition.
+     * @param bool $show Whether the item stays visible, greyed out, when the restriction is not met.
+     * @return array
+     */
     public static function apply_restriction(\stdClass $course, array $cmids, \stdClass $restriction, bool $show = true): array {
         global $DB;
 
@@ -361,7 +423,21 @@ class activity_planner {
         }
     }
 
-    public static function apply_section_restriction(\stdClass $course, array $sectionids, \stdClass $restriction, bool $show = true): array {
+    /**
+     * Adds a restriction to sections, or removes all their restrictions.
+     *
+     * @param \stdClass $course Course record.
+     * @param array $sectionids Section ids.
+     * @param \stdClass $restriction Availability condition.
+     * @param bool $show Whether the item stays visible, greyed out, when the restriction is not met.
+     * @return array
+     */
+    public static function apply_section_restriction(
+        \stdClass $course,
+        array $sectionids,
+        \stdClass $restriction,
+        bool $show = true
+    ): array {
         global $DB;
 
         $sectionids = array_values(array_unique(array_filter(array_map('intval', $sectionids))));
@@ -404,6 +480,13 @@ class activity_planner {
         return ['updated' => $updated, 'requested' => count($sectionids)];
     }
 
+    /**
+     * Checks every row read from the file and prepares the preview.
+     *
+     * @param array $rows Planning rows.
+     * @param string $defaultshortname Course shortname used when the row has none.
+     * @return array
+     */
     public static function preview_import_rows(array $rows, string $defaultshortname = ''): array {
         $preview = [];
         $rownum = 1;
@@ -416,6 +499,14 @@ class activity_planner {
         return $preview;
     }
 
+    /**
+     * Applies the edits posted from the preview table and checks the rows again.
+     *
+     * @param array $previewrows Current preview rows.
+     * @param array $postedrows Rows posted from the preview table.
+     * @param string $defaultshortname Course shortname used when the row has none.
+     * @return array
+     */
     public static function rebuild_import_preview(array $previewrows, array $postedrows, string $defaultshortname = ''): array {
         $rows = [];
 
@@ -443,11 +534,12 @@ class activity_planner {
                 : [];
 
             if (
-                self::lower((string)($previousrow['status'] ?? '')) === 'applique' &&
+                self::lower((string)($previousrow['status'] ?? '')) === 'applied' &&
                 self::source_rows_equal($previoussource, $previewrow['source_row'] ?? [])
             ) {
                 $previewrow['status'] = (string)$previousrow['status'];
-                $previewrow['message'] = (string)($previousrow['message'] ?? get_string('restrictionalreadyapplied', 'local_exammanager'));
+                $previewrow['message'] = (string)($previousrow['message']
+                    ?? get_string('restrictionalreadyapplied', 'local_exammanager'));
             }
         }
         unset($previewrow);
@@ -465,8 +557,12 @@ class activity_planner {
      * @param int $count Number of empty rows to add.
      * @return array
      */
-    public static function add_blank_import_row(array $previewrows, array $postedrows, string $defaultshortname = '',
-            int $count = 1): array {
+    public static function add_blank_import_row(
+        array $previewrows,
+        array $postedrows,
+        string $defaultshortname = '',
+        int $count = 1
+    ): array {
         $preview = empty($previewrows) ? [] : self::rebuild_import_preview($previewrows, $postedrows, $defaultshortname);
         for ($i = 0; $i < max(1, $count); $i++) {
             $rownum = count($preview) + 2;
@@ -485,7 +581,12 @@ class activity_planner {
      * @param string $defaultshortname Default course shortname.
      * @return array
      */
-    public static function remove_import_row(array $previewrows, array $postedrows, int $index, string $defaultshortname = ''): array {
+    public static function remove_import_row(
+        array $previewrows,
+        array $postedrows,
+        int $index,
+        string $defaultshortname = ''
+    ): array {
         $preview = self::rebuild_import_preview($previewrows, $postedrows, $defaultshortname);
         unset($preview[$index]);
 
@@ -501,8 +602,12 @@ class activity_planner {
      * @param string $defaultshortname Default course shortname.
      * @return array
      */
-    public static function duplicate_import_rows(array $previewrows, array $postedrows, array $indexes,
-            string $defaultshortname = ''): array {
+    public static function duplicate_import_rows(
+        array $previewrows,
+        array $postedrows,
+        array $indexes,
+        string $defaultshortname = ''
+    ): array {
         $preview = self::rebuild_import_preview($previewrows, $postedrows, $defaultshortname);
         $indexes = self::valid_indexes($preview, $indexes);
 
@@ -524,8 +629,12 @@ class activity_planner {
      * @param string $defaultshortname Default course shortname.
      * @return array
      */
-    public static function remove_import_rows(array $previewrows, array $postedrows, array $indexes,
-            string $defaultshortname = ''): array {
+    public static function remove_import_rows(
+        array $previewrows,
+        array $postedrows,
+        array $indexes,
+        string $defaultshortname = ''
+    ): array {
         $preview = self::rebuild_import_preview($previewrows, $postedrows, $defaultshortname);
         foreach (self::valid_indexes($preview, $indexes) as $idx) {
             unset($preview[$idx]);
@@ -545,8 +654,13 @@ class activity_planner {
      * @param string $defaultshortname Default course shortname.
      * @return array
      */
-    public static function apply_values_to_import_rows(array $previewrows, array $postedrows, array $indexes,
-            array $values, string $defaultshortname = ''): array {
+    public static function apply_values_to_import_rows(
+        array $previewrows,
+        array $postedrows,
+        array $indexes,
+        array $values,
+        string $defaultshortname = ''
+    ): array {
         $preview = self::rebuild_import_preview($previewrows, $postedrows, $defaultshortname);
         $allowed = array_flip(['restriction_type', 'date_direction', 'date_time', 'show']);
         $values = array_intersect_key($values, $allowed);
@@ -598,6 +712,12 @@ class activity_planner {
         return $preview;
     }
 
+    /**
+     * Applies the restriction of one checked preview row.
+     *
+     * @param array $row Planning row.
+     * @return array
+     */
     public static function apply_import_preview_row(array $row): array {
         $status = (string)($row['status'] ?? '');
         if ($status !== 'READY') {
@@ -630,25 +750,33 @@ class activity_planner {
         if (($row['target_type'] ?? '') === 'sections') {
             $result = self::apply_section_restriction($course, [$targetid], $restriction, $show);
             return [
-                'status' => ((int)$result['updated'] > 0) ? 'APPLIQUÉ' : 'ERROR',
+                'status' => ((int)$result['updated'] > 0) ? 'APPLIED' : 'ERROR',
                 'message' => ((int)$result['updated'] > 0)
-                    ? ($remove ? get_string('sectionrestrictionscleared', 'local_exammanager') : get_string('sectiontileupdated', 'local_exammanager'))
+                    ? get_string($remove ? 'sectionrestrictionscleared' : 'sectiontileupdated', 'local_exammanager')
                     : get_string('nosectiontileupdated', 'local_exammanager'),
             ];
         }
 
         $result = self::apply_restriction($course, [$targetid], $restriction, $show);
         return [
-            'status' => ((int)$result['updated'] > 0) ? 'APPLIQUÉ' : 'ERROR',
+            'status' => ((int)$result['updated'] > 0) ? 'APPLIED' : 'ERROR',
             'message' => ((int)$result['updated'] > 0)
-                ? ($remove ? get_string('activityrestrictionscleared', 'local_exammanager') : get_string('activityupdated', 'local_exammanager'))
+                ? get_string($remove ? 'activityrestrictionscleared' : 'activityupdated', 'local_exammanager')
                 : get_string('noactivityupdated', 'local_exammanager'),
         ];
     }
 
+    /**
+     * Checks one row and prepares its preview.
+     *
+     * @param array $row Planning row.
+     * @param int $rownum Row number displayed to the user.
+     * @param string $defaultshortname Course shortname used when the row has none.
+     * @return array
+     */
     private static function preview_import_row(array $row, int $rownum, string $defaultshortname): array {
         $source = self::canonical_import_source_row($row, $defaultshortname);
-        $course_shortname = $source['course_shortname'];
+        $courseshortname = $source['course_shortname'];
         $targettype = self::normalize_target_type($source['target_type']);
         $sectionvalue = $source['section'];
         $activityvalue = $source['activity'];
@@ -656,7 +784,7 @@ class activity_planner {
         $base = [
             'rownum' => $rownum,
             'source_row' => $source,
-            'course_shortname' => $course_shortname,
+            'course_shortname' => $courseshortname,
             'target_type' => $targettype,
             'target_id' => 0,
             'target_label' => '',
@@ -668,12 +796,12 @@ class activity_planner {
             'message' => '',
         ];
 
-        if ($course_shortname === '') {
+        if ($courseshortname === '') {
             $base['message'] = get_string('coursemissing', 'local_exammanager');
             return $base;
         }
 
-        $course = self::get_course_by_shortname($course_shortname);
+        $course = self::get_course_by_shortname($courseshortname);
         if (!$course) {
             $base['message'] = get_string('shortnamenotfound', 'local_exammanager');
             return $base;
@@ -708,6 +836,13 @@ class activity_planner {
         return $base;
     }
 
+    /**
+     * Maps the accepted column names of a row to the canonical field names.
+     *
+     * @param array $row Planning row.
+     * @param string $defaultshortname Course shortname used when the row has none.
+     * @return array
+     */
     private static function canonical_import_source_row(array $row, string $defaultshortname = ''): array {
         $source = [
             'course_shortname' => self::first_non_empty($row, ['course_shortname', 'shortname', 'cours'], $defaultshortname),
@@ -747,6 +882,12 @@ class activity_planner {
         return $source;
     }
 
+    /**
+     * Rebuilds the source fields of a preview row stored without them.
+     *
+     * @param array $previewrow Previewrow.
+     * @return array
+     */
     private static function legacy_preview_to_source_row(array $previewrow): array {
         return [
             'course_shortname' => (string)($previewrow['course_shortname'] ?? ''),
@@ -770,6 +911,11 @@ class activity_planner {
         ];
     }
 
+    /**
+     * Lists the fields that can be edited in the preview table.
+     *
+     * @return array
+     */
     private static function import_editable_fields(): array {
         return [
             'course_shortname',
@@ -793,6 +939,13 @@ class activity_planner {
         ];
     }
 
+    /**
+     * Tells whether two source rows hold the same values.
+     *
+     * @param array $left Left.
+     * @param array $right Right.
+     * @return bool
+     */
     private static function source_rows_equal(array $left, array $right): bool {
         foreach (self::import_editable_fields() as $field) {
             if ((string)($left[$field] ?? '') !== (string)($right[$field] ?? '')) {
@@ -803,11 +956,31 @@ class activity_planner {
         return true;
     }
 
+    /**
+     * Tells whether the restriction means "remove all restrictions".
+     *
+     * @param \stdClass $restriction Availability condition.
+     * @return bool
+     */
     private static function is_remove_restriction(\stdClass $restriction): bool {
         return (string)($restriction->type ?? '') === 'remove';
     }
 
-    private static function resolve_import_target(\stdClass $course, string $targettype, string $sectionvalue, string $activityvalue): array {
+    /**
+     * Finds the section or the activity targeted by a row.
+     *
+     * @param \stdClass $course Course record.
+     * @param string $targettype Targettype.
+     * @param string $sectionvalue Sectionvalue.
+     * @param string $activityvalue Activityvalue.
+     * @return array
+     */
+    private static function resolve_import_target(
+        \stdClass $course,
+        string $targettype,
+        string $sectionvalue,
+        string $activityvalue
+    ): array {
         if ($targettype === 'sections') {
             if ($sectionvalue === '') {
                 return [0, '', get_string('sectiontilemissing', 'local_exammanager')];
@@ -852,17 +1025,32 @@ class activity_planner {
         return [(int)$activity['id'], (string)$activity['sectionlabel'] . ' - ' . (string)$activity['name'], ''];
     }
 
+    /**
+     * Converts a source row to the values expected by build_restriction_from_form().
+     *
+     * @param array $row Planning row.
+     * @param \stdClass $course Course record.
+     * @param string $restrictiontype Restrictiontype.
+     * @return array
+     */
     private static function build_import_form_data(array $row, \stdClass $course, string $restrictiontype): array {
         $restrictiontype = self::normalize_restriction_type($restrictiontype);
         $data = [
             'restrictionkind' => $restrictiontype,
-            'date_direction' => self::normalize_date_direction(self::first_non_empty($row, ['date_direction', 'sens_date'], 'from')),
+            'date_direction' => self::normalize_date_direction(
+                self::first_non_empty($row, ['date_direction', 'sens_date'], 'from')
+            ),
             'date_time' => self::first_non_empty($row, ['date_time', 'date', 'date_restriction'], ''),
-            'grade_itemid' => (string)self::resolve_grade_item_id($course, self::first_non_empty($row, ['grade_item', 'note', 'grade_itemid'], '')),
+            'grade_itemid' => (string)self::resolve_grade_item_id(
+                $course,
+                self::first_non_empty($row, ['grade_item', 'note', 'grade_itemid'], '')
+            ),
             'grade_min' => self::first_non_empty($row, ['grade_min', 'note_min', 'min'], ''),
             'grade_max' => self::first_non_empty($row, ['grade_max', 'note_max', 'max'], ''),
             'profile_field' => self::normalize_profile_field(self::first_non_empty($row, ['profile_field', 'champ_profil'], '')),
-            'profile_operator' => self::normalize_profile_operator(self::first_non_empty($row, ['profile_operator', 'condition_profil'], 'isequalto')),
+            'profile_operator' => self::normalize_profile_operator(
+                self::first_non_empty($row, ['profile_operator', 'condition_profil'], 'isequalto')
+            ),
             'profile_value' => self::first_non_empty($row, ['profile_value', 'valeur_profil'], ''),
             'set_operator' => self::normalize_set_operator(self::first_non_empty($row, ['set_operator', 'logique'], '&')),
         ];
@@ -883,6 +1071,13 @@ class activity_planner {
         return [$data, self::restriction_label($data)];
     }
 
+    /**
+     * Finds a section by its number or its label.
+     *
+     * @param \stdClass $course Course record.
+     * @param string $sectionvalue Sectionvalue.
+     * @return array|null
+     */
     private static function find_section(\stdClass $course, string $sectionvalue): ?array {
         $needle = self::lower($sectionvalue);
 
@@ -907,6 +1102,13 @@ class activity_planner {
         return null;
     }
 
+    /**
+     * Tells whether a section matches the value read from the file.
+     *
+     * @param array $activity Activity.
+     * @param string $sectionvalue Sectionvalue.
+     * @return bool
+     */
     private static function section_matches(array $activity, string $sectionvalue): bool {
         $needle = self::lower($sectionvalue);
         $number = (string)($activity['sectionnum'] ?? '');
@@ -921,6 +1123,12 @@ class activity_planner {
         ], true);
     }
 
+    /**
+     * Normalises the target type.
+     *
+     * @param string $value Value to process.
+     * @return string
+     */
     private static function normalize_target_type(string $value): string {
         $value = self::lower($value);
         if (in_array($value, ['activity', 'activite', 'activité', 'activities', 'activites', 'activités'], true)) {
@@ -929,6 +1137,12 @@ class activity_planner {
         return 'sections';
     }
 
+    /**
+     * Normalises the restriction type.
+     *
+     * @param string $value Value to process.
+     * @return string
+     */
     private static function normalize_restriction_type(string $value): string {
         $value = self::lower($value);
         if (in_array($value, ['remove', 'clear', 'delete', 'supprimer', 'enlever', 'retirer', 'aucune'], true)) {
@@ -946,6 +1160,12 @@ class activity_planner {
         return 'date';
     }
 
+    /**
+     * Normalises the direction of a date restriction.
+     *
+     * @param string $value Value to process.
+     * @return string
+     */
     private static function normalize_date_direction(string $value): string {
         $value = self::lower($value);
         if (in_array($value, ['until', 'avant', 'jusqua', 'jusqu a', 'jusqu’à', 'jusqu\'a'], true)) {
@@ -957,6 +1177,12 @@ class activity_planner {
         return $value === 'until' ? 'until' : 'from';
     }
 
+    /**
+     * Converts a date read from the file to the datetime-local format.
+     *
+     * @param string $value Value to process.
+     * @return string
+     */
     private static function normalize_import_datetime_value(string $value): string {
         $value = trim($value);
         if ($value === '') {
@@ -968,6 +1194,13 @@ class activity_planner {
         return $normalized !== '' ? $normalized : $value;
     }
 
+    /**
+     * Finds a grade item by its id or its name.
+     *
+     * @param \stdClass $course Course record.
+     * @param string $value Value to process.
+     * @return int
+     */
     private static function resolve_grade_item_id(\stdClass $course, string $value): int {
         $value = trim($value);
         if ($value === '') {
@@ -988,6 +1221,12 @@ class activity_planner {
         return 0;
     }
 
+    /**
+     * Normalises the name of a profile field (sf_ or cf_ prefix).
+     *
+     * @param string $value Value to process.
+     * @return string
+     */
     private static function normalize_profile_field(string $value): string {
         $value = trim($value);
         if ($value === '') {
@@ -1001,6 +1240,12 @@ class activity_planner {
         return 'sf_' . $value;
     }
 
+    /**
+     * Normalises the comparison operator of a profile restriction.
+     *
+     * @param string $value Value to process.
+     * @return string
+     */
     private static function normalize_profile_operator(string $value): string {
         $value = self::lower($value);
         $map = [
@@ -1018,28 +1263,45 @@ class activity_planner {
         return $map[$value] ?? ($value !== '' ? $value : 'isequalto');
     }
 
+    /**
+     * Normalises the logical operator of a restriction set.
+     *
+     * @param string $value Value to process.
+     * @return string
+     */
     private static function normalize_set_operator(string $value): string {
         $value = self::lower($value);
         return in_array($value, ['|', 'ou', 'or'], true) ? '|' : '&';
     }
 
+    /**
+     * Returns the localised label of a restriction type.
+     *
+     * @param array $data Submitted values.
+     * @return string
+     */
     private static function restriction_label(array $data): string {
         $kind = (string)($data['restrictionkind'] ?? '');
-        if ($kind === 'remove') {
-            return 'Enlever les restrictions';
+        $details = [
+            'date' => str_replace('T', ' ', (string)($data['date_time'] ?? '')),
+            'grade' => (string)($data['grade_min'] ?? '') !== '' ? '>= ' . $data['grade_min'] . '%' : '',
+            'profile' => (string)($data['profile_field'] ?? ''),
+        ];
+        if (!in_array($kind, ['date', 'grade', 'profile', 'remove'], true)) {
+            $kind = 'set';
         }
-        if ($kind === 'date') {
-            return 'Date ' . (string)($data['date_time'] ?? '');
-        }
-        if ($kind === 'grade') {
-            return 'Note min ' . (string)($data['grade_min'] ?? '') . '%';
-        }
-        if ($kind === 'profile') {
-            return 'Profil ' . (string)($data['profile_field'] ?? '');
-        }
-        return 'Jeu de restrictions';
+
+        return trim(get_string('restrictionkind_' . $kind, 'local_exammanager') . ' ' . ($details[$kind] ?? ''));
     }
 
+    /**
+     * Returns the first non-empty value among several columns.
+     *
+     * @param array $row Planning row.
+     * @param array $keys Accepted column names, by priority.
+     * @param string $default Default value.
+     * @return string
+     */
     private static function first_non_empty(array $row, array $keys, string $default = ''): string {
         foreach ($keys as $key) {
             if (isset($row[$key]) && trim((string)$row[$key]) !== '') {
@@ -1050,11 +1312,23 @@ class activity_planner {
         return $default;
     }
 
+    /**
+     * Converts a value read from the file to a boolean.
+     *
+     * @param string $value Value to process.
+     * @return bool
+     */
     private static function to_bool(string $value): bool {
         $value = self::lower($value);
         return in_array($value, ['1', 'yes', 'oui', 'true', 'vrai', 'x'], true);
     }
 
+    /**
+     * Lowercases a value and removes its accents, for comparisons.
+     *
+     * @param string $value Value to process.
+     * @return string
+     */
     private static function lower(string $value): string {
         $value = trim($value);
         if (class_exists('\\core_text')) {
@@ -1089,6 +1363,14 @@ class activity_planner {
         return $value ?? '';
     }
 
+    /**
+     * Builds one availability condition from the form values.
+     *
+     * @param string $kind Condition type.
+     * @param array $data Submitted values.
+     * @param string $prefix Prefix of the form field names.
+     * @return array
+     */
     private static function build_condition(string $kind, array $data, string $prefix): array {
         if ($kind === 'date') {
             return self::build_date_condition($data, $prefix);
@@ -1102,6 +1384,13 @@ class activity_planner {
         return [null, get_string('invalidrestrictiontype', 'local_exammanager')];
     }
 
+    /**
+     * Builds a date condition.
+     *
+     * @param array $data Submitted values.
+     * @param string $prefix Prefix of the form field names.
+     * @return array
+     */
     private static function build_date_condition(array $data, string $prefix): array {
         $directionkey = self::scalar($data, $prefix . 'date_direction');
         $datetime = self::scalar($data, $prefix . 'date_time');
@@ -1124,6 +1413,13 @@ class activity_planner {
         return [(object)['type' => 'date', 'd' => $direction, 't' => (int)$timestamp], ''];
     }
 
+    /**
+     * Builds a grade condition.
+     *
+     * @param array $data Submitted values.
+     * @param string $prefix Prefix of the form field names.
+     * @return array
+     */
     private static function build_grade_condition(array $data, string $prefix): array {
         $gradeitemid = (int)self::scalar($data, $prefix . 'grade_itemid');
         $minraw = self::scalar($data, $prefix . 'grade_min');
@@ -1173,6 +1469,13 @@ class activity_planner {
         return [$condition, ''];
     }
 
+    /**
+     * Builds a user profile condition.
+     *
+     * @param array $data Submitted values.
+     * @param string $prefix Prefix of the form field names.
+     * @return array
+     */
     private static function build_profile_condition(array $data, string $prefix): array {
         $field = self::scalar($data, $prefix . 'profile_field');
         $operator = self::scalar($data, $prefix . 'profile_operator');
@@ -1212,6 +1515,14 @@ class activity_planner {
         return [$condition, ''];
     }
 
+    /**
+     * Adds a condition to an existing availability tree.
+     *
+     * @param string $current Current.
+     * @param \stdClass $restriction Availability condition.
+     * @param bool $show Whether the item stays visible, greyed out, when the restriction is not met.
+     * @return string
+     */
     private static function append_to_availability(string $current, \stdClass $restriction, bool $show): string {
         $current = trim($current);
         if ($current === '') {
@@ -1220,7 +1531,7 @@ class activity_planner {
 
         $existing = json_decode($current);
         if (!$existing || !isset($existing->op) || !isset($existing->c) || !is_array($existing->c)) {
-            throw new \moodle_exception(get_string('invalidexistingavailabilitystructure', 'local_exammanager'));
+            throw new \moodle_exception('invalidexistingavailabilitystructure', 'local_exammanager');
         }
 
         if ((string)$existing->op === '&') {
@@ -1251,6 +1562,12 @@ class activity_planner {
         return self::encode_availability(self::make_root_tree([$nestedexisting, $restriction], '&', [$existingshow, $show]));
     }
 
+    /**
+     * Reads the "show when not available" value of an availability tree.
+     *
+     * @param \stdClass $root Root.
+     * @return bool
+     */
     private static function root_show_value(\stdClass $root): bool {
         if (isset($root->show)) {
             return (bool)$root->show;
@@ -1267,10 +1584,25 @@ class activity_planner {
         return true;
     }
 
+    /**
+     * Builds a nested availability tree.
+     *
+     * @param array $children Nested conditions.
+     * @param string $operator Logical operator.
+     * @return \stdClass
+     */
     private static function make_nested_tree(array $children, string $operator): \stdClass {
         return (object)['op' => $operator, 'c' => array_values($children)];
     }
 
+    /**
+     * Builds a root availability tree.
+     *
+     * @param array $children Nested conditions.
+     * @param string $operator Logical operator.
+     * @param mixed $show Whether the item stays visible, greyed out, when the restriction is not met.
+     * @return \stdClass
+     */
     private static function make_root_tree(array $children, string $operator, $show): \stdClass {
         $root = self::make_nested_tree($children, $operator);
         if (in_array($operator, ['&', '!|'], true)) {
@@ -1285,14 +1617,27 @@ class activity_planner {
         return $root;
     }
 
+    /**
+     * Encodes an availability tree as JSON.
+     *
+     * @param \stdClass $availability Availability.
+     * @return string
+     */
     private static function encode_availability(\stdClass $availability): string {
         $json = json_encode($availability);
         if ($json === false) {
-            throw new \moodle_exception(get_string('cannotgeneraterestriction', 'local_exammanager'));
+            throw new \moodle_exception('cannotgeneraterestriction', 'local_exammanager');
         }
         return $json;
     }
 
+    /**
+     * Reads a trimmed scalar value from the submitted data.
+     *
+     * @param array $data Submitted values.
+     * @param string $key Field name.
+     * @return string
+     */
     private static function scalar(array $data, string $key): string {
         if (!isset($data[$key]) || is_array($data[$key])) {
             return '';

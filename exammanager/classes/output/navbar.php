@@ -14,35 +14,42 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+namespace local_exammanager\output;
+
 /**
- * Plugin secondary navigation bar renderer.
+ * Navigation bar shown at the top of every plugin page.
  *
  * @package    local_exammanager
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-namespace local_exammanager\output;
-
-defined('MOODLE_INTERNAL') || die();
-
 class navbar {
-    public static function render(string $active = 'dashboard'): string {
-        $items = [
-            'dashboard' => [get_string('dashboard', 'local_exammanager'), new \moodle_url('/local/exammanager/dashboard.php')],
-            'programming' => [get_string('planning', 'local_exammanager'), new \moodle_url('/local/exammanager/index.php')],
-            'activities' => [get_string('activitiesplanning', 'local_exammanager'), new \moodle_url('/local/exammanager/activities.php')],
-            'calendar' => [get_string('calendar', 'local_exammanager'), new \moodle_url('/local/exammanager/calendar.php')],
-            'history' => [get_string('history', 'local_exammanager'), new \moodle_url('/local/exammanager/history.php')],
-            'sessions' => [get_string('sessions', 'local_exammanager'), new \moodle_url('/local/exammanager/sessions.php')],
-            'reports' => [get_string('reports', 'local_exammanager'), new \moodle_url('/local/exammanager/reports.php')],
+    /**
+     * Prepares the data of the local_exammanager/navbar template.
+     *
+     * @param string $active Key of the current page.
+     * @return array
+     */
+    public static function export(string $active): array {
+        $pages = [
+            'dashboard' => [get_string('dashboard', 'local_exammanager'), 'dashboard.php'],
+            'programming' => [get_string('planning', 'local_exammanager'), 'index.php'],
+            'activities' => [get_string('activitiesplanning', 'local_exammanager'), 'activities.php'],
+            'calendar' => [get_string('calendar', 'local_exammanager'), 'calendar.php'],
+            'history' => [get_string('history', 'local_exammanager'), 'history.php'],
+            'sessions' => [get_string('sessions', 'local_exammanager'), 'sessions.php'],
+            'reports' => [get_string('reports', 'local_exammanager'), 'reports.php'],
         ];
 
-        $html = '<div class="local-exammanager-nav">';
-        foreach ($items as $key => $item) {
-            $class = $key === $active ? 'active' : '';
-            $html .= \html_writer::link($item[1], $item[0], ['class' => $class]);
+        $items = [];
+        foreach ($pages as $key => [$label, $script]) {
+            $items[] = [
+                'url' => (new \moodle_url('/local/exammanager/' . $script))->out(false),
+                'label' => $label,
+                'active' => $key === $active,
+            ];
         }
-        $html .= '</div>';
-        return $html;
+
+        return ['items' => $items];
     }
 }

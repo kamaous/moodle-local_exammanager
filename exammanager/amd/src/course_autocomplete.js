@@ -87,14 +87,33 @@ define(['jquery', 'core/ajax', 'core/str'], function($, Ajax, Str) {
         return $('<div>').text(text || '').html();
     }
 
+    /**
+     * Closes every search result list.
+     */
     function closeAllDropdowns() {
         $('.local-exammanager-search-dropdown').hide();
     }
 
+    /**
+     * Shows a message in a result list.
+     *
+     * @param {jQuery} $dropdown Page element.
+     * @param {String} message Message.
+     */
     function renderMessage($dropdown, message) {
         $dropdown.html('<div class="local-exammanager-search-item">' + escapeHtml(message) + '</div>').show();
     }
 
+    /**
+     * Adds the courses found to a result list.
+     *
+     * @param {jQuery} $dropdown Page element.
+     * @param {Array} items Courses found.
+     * @param {Object} state Search state of the row.
+     * @param {jQuery} $text Page element.
+     * @param {jQuery} $hidden Page element.
+     * @param {jQuery} $quiz Page element.
+     */
     function appendCourseItems($dropdown, items, state, $text, $hidden, $quiz) {
         if (!items || items.length === 0) {
             if (state.page === 0) {
@@ -220,6 +239,11 @@ define(['jquery', 'core/ajax', 'core/str'], function($, Ajax, Str) {
         });
     }
 
+    /**
+     * Binds the course search of a row.
+     *
+     * @param {jQuery} $wrapper Page element.
+     */
     function initRow($wrapper) {
         var row = $wrapper.data('row');
         var $text = $wrapper.find('.course-search-text');

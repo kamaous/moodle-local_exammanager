@@ -21,16 +21,38 @@
  * @copyright  2026 KAMA <ousmane.kama@unchk.edu.sn>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_exammanager;
 
 use core_date;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Validation, dates and code generation helpers.
+ */
 class util {
-
     /** Maximum number of empty rows that can be added at once in manual entry. */
     const MAX_MANUAL_ROWS = 50;
+
+    /**
+     * Returns the localised label of an internal row status.
+     *
+     * @param string $status Internal status: READY, ERROR, PROGRAMMED or APPLIED.
+     * @return string
+     */
+    public static function get_status_label(string $status): string {
+        switch ($status) {
+            case 'READY':
+                return get_string('rowstatus_ready', 'local_exammanager');
+            case 'ERROR':
+                return get_string('rowstatus_error', 'local_exammanager');
+            case 'PROGRAMMED':
+                return get_string('rowstatus_programmed', 'local_exammanager');
+            case 'APPLIED':
+                return get_string('rowstatus_applied', 'local_exammanager');
+            default:
+                return $status;
+        }
+    }
 
     /**
      * Reads the number of manual rows to add from the request, limited to 1..MAX_MANUAL_ROWS.
@@ -104,6 +126,9 @@ class util {
 
     /**
      * Generates a unique code (5 digits).
+     *
+     * @param array $used Codes already used (updated).
+     * @return string
      */
     public static function generate_code(array &$used): string {
 
@@ -117,7 +142,10 @@ class util {
     }
 
     /**
-     * Parse date format : YYYY-MM-DD HH:MM ou YYYY-MM-DDTHH:MM.
+     * Parses a date (YYYY-MM-DD HH:MM, DD/MM/YYYY HH:MM or an Excel serial number).
+     *
+     * @param string $value Value to process.
+     * @return int
      */
     public static function parse_datetime(string $value): int {
 
@@ -169,7 +197,7 @@ class util {
             return $dt->getTimestamp();
         }
 
-        throw new \moodle_exception(get_string('dateformatinvalidwithvalue', 'local_exammanager', $value));
+        throw new \moodle_exception('dateformatinvalidwithvalue', 'local_exammanager', '', $value);
     }
 
     /**
@@ -203,7 +231,10 @@ class util {
     }
 
     /**
-     * Convertit une date texte ou timestamp en valeur compatible datetime-local.
+     * Converts a text date or a timestamp to a datetime-local value.
+     *
+     * @param mixed $value Value to process.
+     * @return string
      */
     public static function to_datetime_local_value($value): string {
         if ($value === null || $value === '') {
@@ -231,6 +262,9 @@ class util {
 
     /**
      * Validates one row of the planning.
+     *
+     * @param array $row Planning row.
+     * @return array
      */
     public static function validate_row(array $row): array {
 
@@ -281,6 +315,9 @@ class util {
 
     /**
      * Code-sharing key based on course + opening date/time.
+     *
+     * @param array $row Planning row.
+     * @return string
      */
     public static function build_code_sharing_key(array $row): string {
         $course = strtolower(trim((string)($row['course_shortname'] ?? '')));
@@ -307,13 +344,22 @@ class util {
      * Assigns shared generated codes for a given course_shortname and date/time.
      * Already-programmed rows can be used as a reference if $preserveprogrammed = true.
      * If $allowsharedcodes = false, each row receives its own unique codes.
+     *
+     * @param array $rows Planning rows.
+     * @param bool $preserveprogrammed Keep the codes of the rows already programmed.
+     * @param bool $allowsharedcodes Share codes between quizzes of a course opening at the same time.
+     * @return array
      */
-    public static function assign_shared_generated_codes(array $rows, bool $preserveprogrammed = false, bool $allowsharedcodes = true): array {
+    public static function assign_shared_generated_codes(
+        array $rows,
+        bool $preserveprogrammed = false,
+        bool $allowsharedcodes = true
+    ): array {
         $used = [];
         $accessmap = [];
         $sebmap = [];
 
-        $registerused = function(string $code) use (&$used): void {
+        $registerused = function (string $code) use (&$used): void {
             if ($code !== '' && !in_array($code, $used, true)) {
                 $used[] = $code;
             }
@@ -322,7 +368,7 @@ class util {
         if ($preserveprogrammed) {
             foreach ($rows as $row) {
                 $status = (string)($row['status'] ?? '');
-                if (!in_array($status, ['PROGRAMMÉ', 'PROGRAMMED'], true)) {
+                if ($status !== 'PROGRAMMED') {
                     continue;
                 }
 
@@ -350,7 +396,7 @@ class util {
 
         foreach ($rows as &$row) {
             $status = (string)($row['status'] ?? '');
-            if ($preserveprogrammed && in_array($status, ['PROGRAMMÉ', 'PROGRAMMED'], true)) {
+            if ($preserveprogrammed && $status === 'PROGRAMMED') {
                 continue;
             }
 
@@ -396,14 +442,20 @@ class util {
     }
 
     /**
-     * Format date pour affichage
+     * Formats a date for display.
+     *
+     * @param int $timestamp Timestamp.
+     * @return string
      */
     public static function format_date(int $timestamp): string {
         return userdate($timestamp, '%Y-%m-%d %H:%M');
     }
 
     /**
-     * Normalise une action textuelle.
+     * Normalises an action name.
+     *
+     * @param mixed $value Value to process.
+     * @return string
      */
     public static function normalize_action_value($value): string {
         $value = strtolower(trim((string)$value));
@@ -414,6 +466,9 @@ class util {
     /**
      * Access code action.
      * Priority is given to the new field, falling back to the old behaviour.
+     *
+     * @param array $row Planning row.
+     * @return string
      */
     public static function normalize_access_action(array $row): string {
         if (array_key_exists('access_code_action', $row) && trim((string)$row['access_code_action']) !== '') {
@@ -433,6 +488,9 @@ class util {
     /**
      * Safe Exam Browser action.
      * Priority is given to the new field, falling back to the old behaviour.
+     *
+     * @param array $row Planning row.
+     * @return string
      */
     public static function normalize_seb_action(array $row): string {
         if (array_key_exists('seb_action', $row) && trim((string)$row['seb_action']) !== '') {
